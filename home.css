@@ -3478,9 +3478,6 @@ html:has(body#homePage) { overflow-x: hidden; }
 body#homePage { overflow: hidden; }
 /* === NO WHITE STRIP UNDER FOOTER END === */
 
-/* === HEADER LINE ONLY WHEN SCROLLED START (delete from here to END to go back) === */
-body:is(#homePage, #facilitiesPage, #bookingPage, #guestBookingPage, #trackPage, #loginPage, #registerPage, #profilePage) .site-header:not(.scrolled) { border-bottom-color: transparent; }
-/* === HEADER LINE ONLY WHEN SCROLLED END === */
 
 /* === NO CARD NUMBERS START (delete from here to END to bring the 01-04 numbers back) === */
 body#homePage .facility-card::after { content: none; display: none; }
@@ -3509,3 +3506,20 @@ body#homePage .grid-4 .facility-card.rv .facility-status { opacity: 0; transitio
 body#homePage .grid-4 .facility-card.rv.in .facility-status { opacity: 1; }
 }
 /* === CARD REVEAL ANIMATION END === */
+
+/* === HERO BIGGER TEXT + BALLS CLOSER START (laptops at 125% zoom: text was small and far from the balls) === */
+@media (min-width: 1001px) {
+    body#homePage .hero h1 { font-size: clamp(56px, min(8.6vw, calc(28vh - 128px)), 128px); }
+    body#homePage .hero .eyebrow { font-size: 15.5px; }
+    body#homePage .hero-copy { max-width: 540px; font-size: 19.5px; }
+    body#homePage .hero-notes li { font-size: 16px; }
+    /* two equal columns and the ball box centred in its own column, so the balls sit nearer the text */
+    body#homePage .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+    body#homePage .hero-ball3d { justify-self: center; }
+}
+@media (min-width: 1001px) and (max-height: 820px) {
+    body#homePage .hero-copy { margin-top: 16px; }
+    body#homePage .hero-actions { margin-top: 20px; }
+    body#homePage .hero-notes { margin-top: 18px; gap: 10px; }
+}
+/* === HERO BIGGER TEXT + BALLS CLOSER END === */

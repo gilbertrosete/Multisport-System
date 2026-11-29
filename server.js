@@ -1303,7 +1303,7 @@ app.use((req, res, next) => {
     next();
 });
 
-app.use(express.static(__dirname, { extensions: ['html'] }));
+app.use(express.static(__dirname, { index: 'index.html', extensions: ['html'] })); // index is named on purpose: the logo links to "/"
 
 console.log('Payment screenshots are saved in: ' + UPLOAD_DIR);
 
