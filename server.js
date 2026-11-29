@@ -1293,11 +1293,13 @@ app.put('/api/admin/users/:id/disabled', requireAdmin, (req, res) => {
 // Clean URLs: redirect /index.html -> / and /page.html -> /page
 app.use((req, res, next) => {
     if (req.method === 'GET') {
+        // the part after "?" must be kept: booking.html?facility=tennis is how a court's Book button tells the page which court was chosen
+        const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
         if (req.path === '/index.html') {
-            return res.redirect(301, '/');
+            return res.redirect(301, '/' + qs);
         }
         if (req.path.endsWith('.html')) {
-            return res.redirect(301, req.path.slice(0, -5));
+            return res.redirect(301, req.path.slice(0, -5) + qs);
         }
     }
     next();
