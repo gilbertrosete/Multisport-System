@@ -199,7 +199,7 @@
 
     function book(key, date, time) {
         if (typeof window.selectSlotAndBook === 'function') window.selectSlotAndBook(key, date, time);
-        else window.location.href = 'booking.html?facility=' + encodeURIComponent(key);
+        else window.location.href = 'booking?facility=' + encodeURIComponent(key);
     }
 
     /* ---------- load a month ---------- */

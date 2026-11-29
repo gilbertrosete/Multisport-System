@@ -1296,10 +1296,10 @@ app.use((req, res, next) => {
         // the part after "?" must be kept: booking.html?facility=tennis is how a court's Book button tells the page which court was chosen
         const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
         if (req.path === '/index.html') {
-            return res.redirect(301, '/' + qs);
+            return res.redirect(302, '/' + qs);
         }
         if (req.path.endsWith('.html')) {
-            return res.redirect(301, req.path.slice(0, -5) + qs);
+            return res.redirect(302, req.path.slice(0, -5) + qs);
         }
     }
     next();
