@@ -1,3 +1,4 @@
+process.env.TZ = process.env.TZ || "Asia/Manila"; // Render runs in UTC; the courts use Philippine time
 const express = require('express');
 const mysql = require('mysql2');
 const cors = require('cors');
@@ -13,6 +14,7 @@ app.use(cors());
 app.use(express.json({ limit: '8mb' })); // payment screenshots arrive inside the booking request
 
 const COURT_KEYS = ['basketball', 'volleyball', 'tennis', 'badminton'];
+const COURT_NAMES = { basketball: 'Basketball Court', volleyball: 'Volleyball Court', tennis: 'Tennis Court', badminton: 'Badminton Court' };
 const COURT_STATES = ['available', 'maintenance', 'occupied'];
 // Price per hour. The server works out the amount itself, so a changed browser value cannot lower the price.
 const RATES = { basketball: 500, volleyball: 500, tennis: 500, badminton: 300 };
@@ -56,6 +58,7 @@ db.getConnection((err, connection) => {
         setupFacilityStatus();
         setupRescheduleColumns();
         setupUserColumns();
+        setupBlockedDates();
     }
 });
 
@@ -197,6 +200,7 @@ function setupRescheduleColumns() {
         ['reschedule_date', 'DATE NULL'],
         ['reschedule_time', 'VARCHAR(20) NULL'],
         ['reschedule_count', 'INT NOT NULL DEFAULT 0'],
+        ['reminder_sent', 'TINYINT(1) NOT NULL DEFAULT 0'],
         ['payment_proof', 'VARCHAR(120) NULL']
     ];
     wanted.forEach(([name, type]) => {
@@ -348,8 +352,26 @@ app.get('/api/bookings/busy', (req, res) => {
             console.error('Busy Slots Error:', err);
             return res.status(500).json({ error: 'Database error' });
         }
-        res.setHeader('Cache-Control', 'no-store');
-        res.json(rows);
+        // blocked dates are shown to the pages as all-day bookings, so every page treats them as taken
+        db.query("SELECT court, date_from, date_to FROM blocked_dates WHERE date_to >= ?", [todayText()], (blErr, blRows) => {
+            const out = rows.slice();
+            if (!blErr) {
+                const today = new Date(todayText() + 'T00:00:00');
+                const limit = new Date(today.getTime() + 400 * 86400000);
+                blRows.forEach(b => {
+                    const keys = b.court === 'all' ? COURT_KEYS : [b.court];
+                    let d = new Date(String(b.date_from).split('T')[0] + 'T00:00:00');
+                    const end = new Date(String(b.date_to).split('T')[0] + 'T00:00:00');
+                    if (d < today) d = today;
+                    for (; d <= end && d <= limit; d = new Date(d.getTime() + 86400000)) {
+                        const ds = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+                        keys.forEach(k => out.push({ id: 'block-' + k + '-' + ds, facility: COURT_NAMES[k], booking_date: ds, time_slot: '8:00 AM', duration_hours: 14, booking_status: 'Approved' }));
+                    }
+                });
+            }
+            res.setHeader('Cache-Control', 'no-store');
+            res.json(out);
+        });
     });
 });
 
@@ -420,8 +442,20 @@ function findScheduleProblem(facility, dateStr, timeSlot, durationHours, done, e
         return done(null, '⚠️ The facility closes at 10:00 PM.\n\nPlease choose a shorter duration or an earlier start time.');
     }
 
-    // a court the admin marked as under maintenance / occupied cannot be booked
     const courtKey = courtKeyOf(facility);
+
+    // a date the admin blocked (maintenance, event) cannot be booked, for that court or for all courts
+    return db.query("SELECT reason FROM blocked_dates WHERE (court = 'all' OR court = ?) AND ? BETWEEN date_from AND date_to LIMIT 1",
+        [courtKey || '', dateStr], (blErr, blRows) => {
+            if (!blErr && blRows && blRows.length) {
+                const why = blRows[0].reason ? ' (' + blRows[0].reason + ')' : '';
+                return done(null, `⚠️ This date is not available${why}.\n\nPlease choose another date.`);
+            }
+            checkStatus();
+        });
+
+    function checkStatus() {
+    // a court the admin marked as under maintenance / occupied cannot be booked
     if (courtKey) {
         return db.query("SELECT status FROM facility_status WHERE facility_key = ?", [courtKey], (stErr, stRows) => {
             if (!stErr && stRows.length && stRows[0].status && stRows[0].status !== 'available') {
@@ -431,6 +465,7 @@ function findScheduleProblem(facility, dateStr, timeSlot, durationHours, done, e
         });
     }
     checkOverlap();
+    }
 
     function checkOverlap() {
         const query = `
@@ -486,6 +521,9 @@ app.get('/api/availability', (req, res) => {
         COURT_KEYS.forEach(k => { courts[k] = 'available'; });
         if (!stErr) stRows.forEach(r => { if (COURT_KEYS.includes(r.facility_key)) courts[r.facility_key] = r.status || 'available'; });
 
+        db.query("SELECT court, date_from, date_to FROM blocked_dates WHERE date_to >= ? AND date_from <= ?", [first, last], (blkErr, blkRows) => {
+        const blockedOn = (date, key) => !blkErr && (blkRows || []).some(b => (b.court === 'all' || b.court === key) &&
+            String(b.date_from).split('T')[0] <= date && String(b.date_to).split('T')[0] >= date);
         db.query(
             `SELECT facility, booking_date, time_slot, duration_hours FROM bookings
              WHERE booking_date BETWEEN ? AND ?
@@ -509,11 +547,13 @@ app.get('/api/availability', (req, res) => {
                 });
 
                 const days = {};
+                const blocked = {};   // 'YYYY-MM-DD' -> { court: true } for dates the admin closed
                 for (let d = 1; d <= lastDay; d++) {
                     const date = monthStr + '-' + pad2(d);
                     const day = {};
                     COURT_KEYS.forEach(k => {
-                        if (date < todayStr || courts[k] !== 'available') { day[k] = []; return; }
+                        if (blockedOn(date, k)) (blocked[date] = blocked[date] || {})[k] = true;
+                        if (date < todayStr || courts[k] !== 'available' || blockedOn(date, k)) { day[k] = []; return; }
                         const used = covered[date + '|' + k];
                         day[k] = START_HOURS
                             .filter(h => !(used && used.has(h)))
@@ -524,9 +564,10 @@ app.get('/api/availability', (req, res) => {
                 }
                 res.setHeader('Cache-Control', 'no-store');
                 const passed = START_HOURS.filter(h => h <= now.getHours()).map(HOUR_LABEL);
-                res.json({ success: true, month: monthStr, today: todayStr, starts: START_HOURS.map(HOUR_LABEL), passed, courts, days });
+                res.json({ success: true, month: monthStr, today: todayStr, starts: START_HOURS.map(HOUR_LABEL), passed, courts, days, blocked });
             }
         );
+        });
     });
 });
 
@@ -1265,6 +1306,124 @@ app.use((req, res, next) => {
 app.use(express.static(__dirname, { extensions: ['html'] }));
 
 console.log('Payment screenshots are saved in: ' + UPLOAD_DIR);
+
+// ---------------------------------------------------------------
+// SCHEDULE TOOLS (admin): blocked dates, walk-in / phone bookings, day-before reminders
+// ---------------------------------------------------------------
+function setupBlockedDates() {
+    db.query(`CREATE TABLE IF NOT EXISTS blocked_dates (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        court VARCHAR(20) NOT NULL DEFAULT 'all',
+        date_from DATE NOT NULL,
+        date_to DATE NOT NULL,
+        reason VARCHAR(150) NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_blocked_dates (date_from, date_to)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`, (err) => { if (err) console.error('Could not create blocked_dates:', err); });
+}
+
+const DATE_OK = /^\d{4}-\d{2}-\d{2}$/;
+
+app.get('/api/admin/blocks', requireAdmin, (req, res) => {
+    db.query("SELECT id, court, date_from, date_to, reason FROM blocked_dates WHERE date_to >= ? ORDER BY date_from ASC", [todayText()], (err, rows) => {
+        if (err) { console.error('Blocks list error:', err); return res.status(500).json({ success: false, message: 'Database error.' }); }
+        res.json(rows.map(r => ({ id: r.id, court: r.court, date_from: String(r.date_from).split('T')[0], date_to: String(r.date_to).split('T')[0], reason: r.reason || '' })));
+    });
+});
+
+app.post('/api/admin/blocks', requireAdmin, (req, res) => {
+    const b = req.body || {};
+    const court = String(b.court || 'all');
+    const from = String(b.date_from || '').slice(0, 10), to = String(b.date_to || b.date_from || '').slice(0, 10);
+    const reason = String(b.reason || '').trim().slice(0, 150);
+    if (court !== 'all' && !COURT_KEYS.includes(court)) return res.status(400).json({ success: false, message: 'Choose a court or all courts.' });
+    if (!DATE_OK.test(from) || !DATE_OK.test(to)) return res.status(400).json({ success: false, message: 'Please choose the dates.' });
+    if (to < from) return res.status(400).json({ success: false, message: 'The last date cannot be before the first date.' });
+    if (to < todayText()) return res.status(400).json({ success: false, message: 'These dates have already passed.' });
+    if (new Date(to) - new Date(from) > 366 * 86400000) return res.status(400).json({ success: false, message: 'Block at most one year at a time.' });
+    // reservations already inside the blocked dates are not touched; the admin is told so they can handle them
+    const courtFilter = court === 'all' ? '' : ' AND LOWER(facility) LIKE ?';
+    const params = [from, to].concat(court === 'all' ? [] : ['%' + court + '%']);
+    db.query(`SELECT COUNT(*) AS n FROM bookings WHERE booking_date BETWEEN ? AND ? AND (is_deleted = 0 OR is_deleted IS NULL)
+              AND COALESCE(booking_status, 'Pending') IN ('Pending', 'Approved', 'Cancel Requested')` + courtFilter, params, (cErr, cRows) => {
+        const existing = (!cErr && cRows && cRows[0]) ? Number(cRows[0].n) || 0 : 0;
+        db.query("INSERT INTO blocked_dates (court, date_from, date_to, reason) VALUES (?, ?, ?, ?)", [court, from, to, reason || null], (err, result) => {
+            if (err) { console.error('Block insert error:', err); return res.status(500).json({ success: false, message: 'Could not save the block.' }); }
+            res.json({ success: true, id: result.insertId, existing });
+        });
+    });
+});
+
+app.delete('/api/admin/blocks/:id', requireAdmin, (req, res) => {
+    db.query("DELETE FROM blocked_dates WHERE id = ?", [Number(req.params.id)], (err) => {
+        if (err) { console.error('Block delete error:', err); return res.status(500).json({ success: false, message: 'Could not remove the block.' }); }
+        res.json({ success: true });
+    });
+});
+
+// admin creates a booking for a walk-in or phone customer: approved right away, no payment screenshot
+app.post('/api/admin/bookings', requireAdmin, (req, res) => {
+    const b = req.body || {};
+    const bad = (message) => res.status(400).json({ success: false, message });
+    const fullname = String(b.fullname || '').trim().replace(/\s+/g, ' ');
+    if (fullname.length < 2 || fullname.length > 100) return bad('Please enter the customer name.');
+    const phoneRaw = String(b.phone || '').trim();
+    if (phoneRaw && !PH_PHONE.test(phoneRaw)) return bad('Please enter a valid Philippine mobile number (09XXXXXXXXX), or leave it empty.');
+    const emailRaw = String(b.email || '').trim();
+    if (emailRaw && (!EMAIL_OK.test(emailRaw) || emailRaw.length > 255)) return bad('Please enter a valid email address, or leave it empty.');
+    const courtKey = String(b.court || '');
+    if (!COURT_KEYS.includes(courtKey)) return bad('Please choose a court.');
+    const dateStr = String(b.booking_date || '').slice(0, 10);
+    if (!DATE_OK.test(dateStr)) return bad('Please choose the date.');
+    const start = hourOf(b.time_slot);
+    if (start === null) return bad('Please choose a start time.');
+    const now = new Date();
+    if (dateStr < todayText()) return bad('That date has already passed.');
+    if (dateStr === todayText() && start < now.getHours()) return bad('That start time has already passed.');
+    const duration = cleanDuration(b.duration_hours);
+    const method = ['Cash', 'GCash', 'Maya', 'Other'].includes(b.payment_method) ? b.payment_method : 'Cash';
+    const facility = COURT_NAMES[courtKey];
+    const amount = RATES[courtKey] * duration;
+    const reference_no = 'MS-' + now.getFullYear() + '-' + (Math.floor(Math.random() * 9000) + 1000);
+
+    withLock(courtKey + '|' + dateStr, (release) => {
+        findScheduleProblem(facility, dateStr, b.time_slot, duration, (checkErr, problem) => {
+            if (checkErr) { release(); console.error('Walk-in availability error:', checkErr); return res.status(500).json({ success: false, message: 'Database error checking availability.' }); }
+            if (problem) { release(); return bad(problem.replace(/^⚠️\s*/, '')); }
+            db.query(`INSERT INTO bookings (reference_no, payment_ref, fullname, email, phone, address, purpose, organization, facility, booking_date, time_slot, duration_hours, amount, payment_proof, booking_status, is_deleted)
+                      VALUES (?, ?, ?, ?, ?, 'N/A', ?, 'N/A', ?, ?, ?, ?, ?, NULL, 'Approved', 0)`,
+                [reference_no, 'WALK-IN (' + method + ')', fullname, emailRaw || 'N/A', phoneRaw || 'N/A', String(b.note || 'Walk-in / phone booking').trim().slice(0, 100),
+                 facility, dateStr, String(b.time_slot).trim(), duration, amount], (err, result) => {
+                    release();
+                    if (err) { console.error('Walk-in insert error:', err); return res.status(500).json({ success: false, message: 'Failed to create the booking: ' + err.sqlMessage }); }
+                    console.log(`✅ Walk-in booking ${reference_no} created by admin (${facility} ${dateStr} ${b.time_slot} x ${duration}h)`);
+                    if (emailRaw) mailer.notify('approved', { reference_no, fullname, email: emailRaw, facility, booking_date: dateStr, time_slot: String(b.time_slot).trim(), duration_hours: duration, amount });
+                    res.json({ success: true, id: result.insertId, reference_no, amount });
+                });
+        });
+    });
+});
+
+// day-before reminders: an Approved booking for tomorrow gets one email, sent in the daytime
+function sendReminders() {
+    if (!mailer.enabled || !mailer.enabled()) return;
+    const hr = new Date().getHours();
+    if (hr < 8 || hr > 20) return;
+    const t = new Date(Date.now() + 86400000);
+    const tomorrow = t.getFullYear() + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate());
+    db.query(`SELECT * FROM bookings WHERE booking_date = ? AND booking_status = 'Approved' AND (is_deleted = 0 OR is_deleted IS NULL)
+              AND COALESCE(reminder_sent, 0) = 0`, [tomorrow], (err, rows) => {
+        if (err) return console.error('Reminder query error:', err.message);
+        rows.forEach(r => {
+            db.query("UPDATE bookings SET reminder_sent = 1 WHERE id = ? AND COALESCE(reminder_sent, 0) = 0", [r.id], (uErr) => {
+                if (uErr) return console.error('Reminder mark error:', uErr.message);
+                mailer.notify('reminder', r);
+            });
+        });
+    });
+}
+setTimeout(sendReminders, 30 * 1000);
+setInterval(sendReminders, 30 * 60 * 1000);
 
 const PORT = Number(process.env.PORT) || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

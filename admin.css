@@ -2570,6 +2570,7 @@ body { background: var(--surface); }
 .adm-main[data-view="reservations"] #reservations,
 .adm-main[data-view="users"] #users,
 .adm-main[data-view="reports"] #reports,
+.adm-main[data-view="schedule"] #schedule,
 .adm-main[data-view="calendar"] #calendar,
 .adm-main[data-view="facilityControlSection"] #facilityControlSection { display: block; margin-top: 6px; }
 
@@ -2959,3 +2960,10 @@ body { background: var(--surface); }
 @media (max-width: 900px) { .rep-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .rep-strip { grid-template-columns: 1fr; } .rep-field, .rep-field .adm-search { width: 100%; } }
 /* === REPORTS TAB END === */
+
+/* === BLOCKED DATES ON THE ADMIN CALENDAR === */
+.admin-body .cal-cell.is-blocked { background: repeating-linear-gradient(135deg, #fbeceb 0, #fbeceb 6px, #f6dedc 6px, #f6dedc 12px); }
+.admin-body .cal-chip.blocked { --c: #7a1f17; background: #7a1f17; color: #fff; }
+.admin-body .cal-blocked-note { margin: 0 0 12px; padding: 10px 14px; border-left: 4px solid #b42318; background: #fbeceb; color: #5c1b15; font-size: 14px; }
+.admin-body .cal-blocked-note span { color: #8a5a55; }
+/* === END BLOCKED DATES ON THE ADMIN CALENDAR === */

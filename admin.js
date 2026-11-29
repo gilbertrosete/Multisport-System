@@ -768,6 +768,23 @@
         }
     }
 
+    /* dates the admin blocked (Schedule tab), shown on the calendar too */
+    var blockList = [];
+    window.admSetBlocks = function (list) { blockList = Array.isArray(list) ? list : []; if ($('calGrid')) paintCalendar(); };
+    window.admRefreshBlocks = async function () {
+        try {
+            var res = await authFetch(API + '/admin/blocks');
+            if (res.ok) window.admSetBlocks(await res.json());
+        } catch (err) { /* the calendar still works without it */ }
+    };
+    function blocksOn(dateKey) {
+        return blockList.filter(function (b) {
+            return b.date_from <= dateKey && b.date_to >= dateKey &&
+                (state.cal.court === 'all' || b.court === 'all' || b.court === state.cal.court);
+        });
+    }
+    function blockLabel(b) { return b.court === 'all' ? 'All courts' : courtName(b.court); }
+
     function paintCalendar() {
         var grid = $('calGrid');
         if (!grid) return;
@@ -795,11 +812,15 @@
             if (key === state.cal.sel) cls += ' is-selected';
             if (key < today) cls += ' is-past';
             if (list.length) cls += ' has-bookings';
+            var blks = blocksOn(key);
+            if (blks.length) cls += ' is-blocked';
 
-            var chips = list.slice(0, 2).map(function (b) {
+            var blockChip = blks.length ? '<span class="cal-chip blocked">Blocked' + (state.cal.court === 'all' && blks[0].court !== 'all' ? ': ' + esc(blockLabel(blks[0])) : '') + '</span>' : '';
+            var chips = blockChip + list.slice(0, blks.length ? 1 : 2).map(function (b) {
                 return '<span class="cal-chip ' + calClass(b) + '"><b>' + esc(clock(slotMinutes(b.time_slot)).replace(':00', '')) + '</b> ' + esc(String(b.facility || '').replace(/ court$/i, '')) + '</span>';
             }).join('');
-            if (list.length > 2) chips += '<span class="cal-more">+' + (list.length - 2) + ' more</span>';
+            var shown = blks.length ? 1 : 2;
+            if (list.length > shown) chips += '<span class="cal-more">+' + (list.length - shown) + ' more</span>';
 
             var dots = list.slice(0, 4).map(function (b) { return '<i class="' + calClass(b) + '"></i>'; }).join('');
 
@@ -842,7 +863,11 @@
                 '</li>';
         }).join('') : '<li class="cal-empty">No bookings on this day' + (state.cal.court === 'all' ? '' : ' for this court') + '. All slots are open.</li>';
 
-        box.innerHTML = '<div class="cal-day-head"><h3>' + esc(heading) + '</h3><span>' + plural(list.length, 'booking', 'bookings') + esc(scope) + '</span></div>' +
+        var blockNote = blocksOn(key).map(function (b) {
+            return '<div class="cal-blocked-note"><strong>Blocked: ' + esc(blockLabel(b)) + '</strong>' + (b.reason ? ' · ' + esc(b.reason) : '') + ' <span>(' + esc(b.date_from === b.date_to ? b.date_from : b.date_from + ' to ' + b.date_to) + ')</span></div>';
+        }).join('');
+
+        box.innerHTML = '<div class="cal-day-head"><h3>' + esc(heading) + '</h3><span>' + plural(list.length, 'booking', 'bookings') + esc(scope) + '</span></div>' + blockNote +
             '<ul class="cal-list">' + rows + '</ul>';
     }
 
@@ -1663,9 +1688,86 @@
             setQuick('month');
         })();
 
+
+        /* ===== SCHEDULE TAB: walk-in bookings + blocked dates ===== */
+        (function () {
+            var RATE = { basketball: 500, volleyball: 500, tennis: 500, badminton: 300 };
+            var NAME = { all: 'All courts', basketball: 'Basketball', volleyball: 'Volleyball', tennis: 'Tennis', badminton: 'Badminton' };
+            function peso(n) { return '₱' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+            function nice(d) { var p = String(d).split('-'); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : d; }
+            function todayStr() { var t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
+            function total() { $('wkTotal').textContent = 'Total: ' + peso((RATE[$('wkCourt').value] || 500) * (parseInt($('wkHours').value, 10) || 1)); }
+            ['wkCourt', 'wkHours'].forEach(function (id) { $(id).addEventListener('change', total); });
+            $('wkPhone').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 11); });
+
+            async function loadBlocks() {
+                var body = $('blkBody');
+                try {
+                    var res = await authFetch(API + '/admin/blocks');
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    var list = await res.json();
+                    if (window.admSetBlocks) window.admSetBlocks(list);
+                    body.innerHTML = list.length ? list.map(function (b) {
+                        return '<tr><td>' + esc(NAME[b.court] || b.court) + '</td><td>' + esc(nice(b.date_from)) + '</td><td>' + esc(nice(b.date_to)) +
+                            '</td><td>' + (b.reason ? esc(b.reason) : '—') + '</td><td><button type="button" class="abtn" data-blk-del="' + Number(b.id) + '">Remove</button></td></tr>';
+                    }).join('') : '<tr><td colspan="5" class="table-empty">No blocked dates.</td></tr>';
+                } catch (err) {
+                    body.innerHTML = '<tr><td colspan="5" class="table-empty">' + (String(err && err.message).indexOf('HTTP 404') !== -1 ? 'Update server.js, then restart it (node server.js).' : 'Could not load blocked dates.') + '</td></tr>';
+                }
+            }
+
+            window.admOpenSchedule = function () {
+                if (!$('wkDate').value) $('wkDate').value = todayStr();
+                $('wkDate').min = todayStr(); $('blkFrom').min = todayStr(); $('blkTo').min = todayStr();
+                total(); loadBlocks();
+            };
+
+            async function post(url, payload) {
+                var res = await authFetch(API + url, { method: 'POST', body: JSON.stringify(payload) });
+                var data = {}; try { data = await res.json(); } catch (e) { /* ignore */ }
+                return data;
+            }
+
+            $('wkSave').addEventListener('click', async function () {
+                var btn = this; btn.disabled = true;
+                try {
+                    var d = await post('/admin/bookings', { fullname: $('wkName').value, phone: $('wkPhone').value, email: $('wkEmail').value, court: $('wkCourt').value,
+                        booking_date: $('wkDate').value, time_slot: $('wkTime').value, duration_hours: $('wkHours').value, payment_method: $('wkPay').value });
+                    if (d.success) {
+                        toast('Booking ' + d.reference_no + ' created (' + peso(d.amount) + ').');
+                        ['wkName', 'wkPhone', 'wkEmail'].forEach(function (id) { $(id).value = ''; });
+                        if (window.renderAdminDashboard) window.renderAdminDashboard(state.filter);
+                    } else toast(d.message || 'Could not create the booking.', true);
+                } catch (err) { toast('Could not reach the server.', true); }
+                btn.disabled = false;
+            });
+
+            $('blkSave').addEventListener('click', async function () {
+                var btn = this; btn.disabled = true;
+                try {
+                    var d = await post('/admin/blocks', { court: $('blkCourt').value, date_from: $('blkFrom').value, date_to: $('blkTo').value || $('blkFrom').value, reason: $('blkReason').value });
+                    if (d.success) {
+                        toast(d.existing ? 'Blocked. ' + d.existing + ' existing reservation(s) fall on these dates; please review them in Reservations.' : 'Dates blocked.');
+                        $('blkReason').value = ''; loadBlocks();
+                    } else toast(d.message || 'Could not block the dates.', true);
+                } catch (err) { toast('Could not reach the server.', true); }
+                btn.disabled = false;
+            });
+
+            document.addEventListener('click', async function (e) {
+                var del = e.target.closest('[data-blk-del]');
+                if (!del || !window.confirm('Remove this block? Customers will be able to book these dates again.')) return;
+                try {
+                    var res = await authFetch(API + '/admin/blocks/' + del.getAttribute('data-blk-del'), { method: 'DELETE' });
+                    var d = await res.json();
+                    if (d.success) { toast('Block removed.'); loadBlocks(); } else toast(d.message || 'Could not remove it.', true);
+                } catch (err) { toast('Could not reach the server.', true); }
+            });
+        })();
+
         /* one view at a time: the sidebar switches between Overview, Revenue,
            Reservations, Calendar and Courts instead of one very long page */
-        var VIEWS = ['overview', 'revenue', 'reservations', 'users', 'reports', 'calendar', 'facilityControlSection'];
+        var VIEWS = ['overview', 'revenue', 'reservations', 'users', 'reports', 'schedule', 'calendar', 'facilityControlSection'];
         var mainEl = document.querySelector('.adm-main');
         var navLinks = document.querySelectorAll('.adm-nav a[data-nav]');
         window.admShowView = function (id, keepScroll) {
@@ -1675,6 +1777,8 @@
             try { history.replaceState(null, '', '#' + id); } catch (err) { /* ignore */ }
             if (id === 'users' && window.admLoadUsers) window.admLoadUsers();
             if (id === 'reports' && window.admOpenReports) window.admOpenReports();
+            if (id === 'schedule' && window.admOpenSchedule) window.admOpenSchedule();
+            if (id === 'calendar' && window.admRefreshBlocks) window.admRefreshBlocks();
             if (!keepScroll) window.scrollTo(0, 0);
         };
         navLinks.forEach(function (a) {

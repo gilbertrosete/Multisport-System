@@ -18,11 +18,16 @@ let transporter = null;
 let config = {};
 
 (function init() {
-    try {
-        config = require('./mail-config.js');
-    } catch (err) {
-        console.log('Email notices are OFF (create mail-config.js to turn them on).');
-        return;
+    if (process.env.MAIL_USER && process.env.MAIL_PASS) {
+        // on Render: set MAIL_USER and MAIL_PASS under Environment (mail-config.js is not on GitHub)
+        config = { user: process.env.MAIL_USER, pass: process.env.MAIL_PASS, fromName: process.env.MAIL_FROM_NAME || 'Moldex Realty' };
+    } else {
+        try {
+            config = require('./mail-config.js');
+        } catch (err) {
+            console.log('Email notices are OFF (create mail-config.js, or set MAIL_USER and MAIL_PASS, to turn them on).');
+            return;
+        }
     }
     if (!config.user || !config.pass || /your|example|xxxx/i.test(config.user + config.pass)) {
         console.log('Email notices are OFF (fill in mail-config.js with a real Gmail address and App Password).');
@@ -82,6 +87,12 @@ const MESSAGES = {
         headline: 'Reservation declined',
         lines: ['We are sorry, the management could not accept this reservation.',
                 'Your payment of ' + peso(b.amount) + ' will be returned to you. You will get another email once the refund has been sent.']
+    }),
+    reminder: (b) => ({
+        subject: 'Reminder: your court reservation is tomorrow ' + b.reference_no,
+        headline: 'See you tomorrow',
+        lines: ['This is a friendly reminder that you have a court reservation tomorrow. Please show your reference code when you arrive.',
+                'If you cannot make it, please contact the management as early as possible so the schedule can be given to someone else.']
     }),
     refunded: (b) => ({
         subject: 'Your refund has been sent ' + b.reference_no,
@@ -214,4 +225,4 @@ function sendResetCode(to, name, code) {
     return true;
 }
 
-module.exports = { notify, sendResetCode };
+module.exports = { notify, sendResetCode, enabled: () => !!transporter };

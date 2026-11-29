@@ -50,6 +50,10 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 17v-3M12 17v-6M15 17v-4"/></svg>
                 Reports
             </a>
+            <a href="#schedule" data-nav="schedule">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13v5M9.5 15.5h5"/></svg>
+                Schedule
+            </a>
             <a href="#calendar" data-nav="calendar">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
                 Calendar
@@ -492,6 +496,63 @@
                             </tr>
                         </thead>
                         <tbody id="repCourts"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ===================== SCHEDULE (walk-in bookings + blocked dates) ===================== -->
+        <section class="adm-section" id="schedule">
+
+            <div class="adm-head">
+                <div>
+                    <h2>Schedule</h2>
+                    <p>Add a booking for a walk-in or phone customer, or block dates for maintenance and events.</p>
+                </div>
+            </div>
+
+            <div class="adm-card rep-card">
+                <h3 class="rep-h3">Add a walk-in / phone booking</h3>
+                <p class="rep-note">The booking is approved right away. Payment is collected by you, so no screenshot is needed. An email is sent only if you enter one.</p>
+                <div class="rep-controls">
+                    <div class="rep-field"><label for="wkName">Customer name</label><input type="text" id="wkName" class="adm-search" maxlength="100" autocomplete="off"></div>
+                    <div class="rep-field"><label for="wkPhone">Mobile (optional)</label><input type="text" id="wkPhone" class="adm-search" placeholder="09XXXXXXXXX" maxlength="11" inputmode="numeric" autocomplete="off"></div>
+                    <div class="rep-field"><label for="wkEmail">Email (optional)</label><input type="email" id="wkEmail" class="adm-search" maxlength="255" autocomplete="off"></div>
+                </div>
+                <div class="rep-controls" style="margin-top:16px">
+                    <div class="rep-field"><label for="wkCourt">Court</label>
+                        <select id="wkCourt" class="adm-search"><option value="basketball">Basketball</option><option value="volleyball">Volleyball</option><option value="tennis">Tennis</option><option value="badminton">Badminton</option></select></div>
+                    <div class="rep-field"><label for="wkDate">Date</label><input type="date" id="wkDate" class="adm-search"></div>
+                    <div class="rep-field"><label for="wkTime">Start time</label>
+                        <select id="wkTime" class="adm-search"><option>8:00 AM</option><option>10:00 AM</option><option>12:00 PM</option><option>2:00 PM</option><option>4:00 PM</option><option>6:00 PM</option><option>8:00 PM</option></select></div>
+                    <div class="rep-field"><label for="wkHours">Duration</label>
+                        <select id="wkHours" class="adm-search"><option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option><option value="4">4 hours</option></select></div>
+                    <div class="rep-field"><label for="wkPay">Paid by</label>
+                        <select id="wkPay" class="adm-search"><option>Cash</option><option>GCash</option><option>Maya</option><option>Other</option></select></div>
+                </div>
+                <div class="rep-actions" style="margin-top:18px;align-items:center">
+                    <button type="button" class="abtn go" id="wkSave">Create booking</button>
+                    <span class="rep-note" id="wkTotal" style="margin:0">Total: ₱500.00</span>
+                </div>
+            </div>
+
+            <div class="adm-card rep-card">
+                <h3 class="rep-h3">Block dates</h3>
+                <p class="rep-note">Customers cannot book blocked dates. Reservations that already exist are not changed; handle them in Reservations.</p>
+                <div class="rep-controls">
+                    <div class="rep-field"><label for="blkCourt">Court</label>
+                        <select id="blkCourt" class="adm-search"><option value="all">All courts</option><option value="basketball">Basketball</option><option value="volleyball">Volleyball</option><option value="tennis">Tennis</option><option value="badminton">Badminton</option></select></div>
+                    <div class="rep-field"><label for="blkFrom">From</label><input type="date" id="blkFrom" class="adm-search"></div>
+                    <div class="rep-field"><label for="blkTo">To</label><input type="date" id="blkTo" class="adm-search"></div>
+                    <div class="rep-field"><label for="blkReason">Reason</label><input type="text" id="blkReason" class="adm-search" maxlength="150" placeholder="Maintenance, community event..."></div>
+                </div>
+                <div class="rep-actions" style="margin-top:18px"><button type="button" class="abtn go" id="blkSave">Block these dates</button></div>
+                <div class="table-responsive" style="margin-top:18px">
+                    <table class="admin-table">
+                        <thead><tr><th>Court</th><th>From</th><th>To</th><th>Reason</th><th>Actions</th></tr></thead>
+                        <tbody id="blkBody"><tr><td colspan="5" class="table-empty">Loading...</td></tr></tbody>
                     </table>
                 </div>
             </div>

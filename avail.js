@@ -66,6 +66,9 @@
         if (freeCount === 0) return 'full';
         return freeCount <= Math.ceil(total * 0.4) ? 'low' : 'open';
     }
+    function isBlocked(date, key) {
+        return !!(state.data && state.data.blocked && state.data.blocked[date] && state.data.blocked[date][key]);
+    }
     function passedList(date) {
         return (state.data && date === state.data.today && state.data.passed) || [];
     }
@@ -122,7 +125,7 @@
                 var best = 'full', summary = [];
                 courts.forEach(function (c) {
                     var free = (data.days[date] && data.days[date][c.key]) || [];
-                    var lv = level(free.length, data.starts.length - passedList(date).length, data.courts[c.key]);
+                    var lv = isBlocked(date, c.key) ? 'off' : level(free.length, data.starts.length - passedList(date).length, data.courts[c.key]);
                     var dot = make('i', 'dot ' + lv);
                     dots.appendChild(dot);
                     summary.push(c.name + ': ' + (lv === 'off' ? 'closed' : lv === 'ended' ? 'times passed' : free.length + ' open'));
@@ -162,11 +165,12 @@
             var block = make('div', 'avail-court');
             var head = make('div', 'avail-court-head');
             head.appendChild(make('strong', '', c.name));
-            var off = status && status !== 'available';
+            var blockedDay = isBlocked(date, c.key);
+            var off = blockedDay || (status && status !== 'available');
             var gone = passedList(date);
             var ended = !off && gone.length >= data.starts.length;
             head.appendChild(make('span', 'avail-court-note ' + (off || ended ? 'off' : free.length ? 'ok' : 'full'),
-                off ? (status === 'maintenance' ? 'Under maintenance' : 'Not available') :
+                off ? (blockedDay ? 'Not available on this date' : status === 'maintenance' ? 'Under maintenance' : 'Not available') :
                 ended ? 'Times passed' :
                 free.length ? free.length + ' open' : 'Fully booked'));
             block.appendChild(head);

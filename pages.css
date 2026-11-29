@@ -5430,3 +5430,12 @@ body:is(#bookingPage, #guestBookingPage) .policy-note strong { display: block; m
 body:is(#bookingPage, #guestBookingPage) .policy-note ul { margin: 0; padding-left: 18px; list-style: disc; }
 body:is(#bookingPage, #guestBookingPage) .policy-note li { margin: 0 0 4px; }
 /* ===== END POLICY NOTE ===== */
+
+/* ===== START PASSWORD EYE (show / hide password) ===== */
+.pw-wrap { position: relative; display: block; }
+.pw-wrap input { width: 100%; padding-right: 48px; }
+.pw-wrap input::-ms-reveal, .pw-wrap input::-ms-clear { display: none; }   /* hide the browser's own eye so there is only one */
+.pw-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 4px; background: transparent; color: rgba(255, 255, 255, .72); cursor: pointer; }
+.pw-eye:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.pw-eye:focus-visible { outline: 2px solid #ef7435; outline-offset: 1px; }
+/* ===== END PASSWORD EYE ===== */
