@@ -2967,3 +2967,55 @@ body { background: var(--surface); }
 .admin-body .cal-blocked-note { margin: 0 0 12px; padding: 10px 14px; border-left: 4px solid #b42318; background: #fbeceb; color: #5c1b15; font-size: 14px; }
 .admin-body .cal-blocked-note span { color: #8a5a55; }
 /* === END BLOCKED DATES ON THE ADMIN CALENDAR === */
+
+
+/* === DETAILS WINDOW SCROLLS (the screenshot and buttons were cut off and could not be reached) === */
+.admin-body .adm-dialog {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+    overflow: hidden;               /* keeps the rounded corners; the middle part scrolls instead */
+}
+.admin-body .adm-dialog-head,
+.admin-body .adm-dialog-foot { flex: none; }
+.admin-body .adm-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+.admin-body .adm-dialog-foot { border-top: 1px solid rgba(11, 46, 32, 0.12); padding-top: 14px; padding-bottom: 18px; }
+/* === END DETAILS WINDOW SCROLLS === */
+
+
+/* === DETAILS WINDOW: TWO COLUMNS ON LAPTOP SCREENS (details on the left, payment screenshot on the right,
+       so it fits at 100% to 125% zoom without scrolling) === */
+@media (min-width: 900px) {
+    .admin-body .adm-dialog:has(.detail-proof) { max-width: 860px; }
+    .admin-body .adm-dialog:has(.detail-proof) .adm-dialog-head { padding: 18px 30px 16px; }
+    .admin-body .adm-dialog:has(.detail-proof) .adm-dialog-head h3 { font-size: 30px; }
+    .admin-body .adm-dialog:has(.detail-proof) .adm-dialog-head p { margin-top: 4px; }
+    .admin-body .adm-dialog:has(.detail-proof) .adm-dialog-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 270px;
+        column-gap: 30px;
+        align-content: start;
+        padding: 6px 30px 4px;
+    }
+    .admin-body .adm-dialog:has(.detail-proof) .adm-dialog-body > * { grid-column: 1; }
+    .admin-body .adm-dialog:has(.detail-proof) .detail-row { padding: 9px 0; }
+    .admin-body .adm-dialog:has(.detail-proof) .detail-rule { margin: 2px 0; }
+    .admin-body .adm-dialog:has(.detail-proof) .detail-proof {
+        grid-column: 2;
+        grid-row: 1 / span 14;
+        align-self: start;
+        padding: 12px 0 4px;
+        position: sticky;
+        top: 0;
+    }
+    .admin-body .adm-dialog:has(.detail-proof) .proof-thumb { max-height: 300px; width: auto; max-width: 100%; }
+    .admin-body .adm-dialog:has(.detail-proof) .adm-dialog-foot { padding-top: 12px; padding-bottom: 16px; }
+}
+/* === END DETAILS WINDOW TWO COLUMNS === */
