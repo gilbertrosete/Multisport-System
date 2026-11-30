@@ -38,14 +38,14 @@
 
                     <form class="auth-form" id="loginForm">
                         <div class="form-group">
-                            <label for="loginEmail">Email address</label>
+                            <label for="loginEmail">Email address <span class="req" aria-hidden="true">*</span></label>
                             <!-- Naka-off ang autocomplete para hindi lumabas ang mga naka-save na email -->
                             <input type="email" id="loginEmail" name="email" autocomplete="off" required>
                         </div>
 
                         <div class="form-group">
                             <div class="form-label-row">
-                                <label for="loginPassword">Password</label>
+                                <label for="loginPassword">Password <span class="req" aria-hidden="true">*</span></label>
                                 <a href="#" class="form-help-link" id="forgotLink">Forgot password?</a>
                             </div>
                             <!-- Naka-new-password para pigilan ang browser na mag-autofill ng lumang password -->
@@ -91,17 +91,17 @@
         <p class="fp-lead" id="fpLead">Enter the email you registered with. We will send you a 6-digit code.</p>
 
         <form id="fpStep1" class="fp-step">
-            <label for="fpEmail">Email address</label>
+            <label for="fpEmail">Email address <span class="req" aria-hidden="true">*</span></label>
             <input type="email" id="fpEmail" autocomplete="off" required>
             <button type="submit" class="btn btn-dark btn-large fp-btn">Send code</button>
         </form>
 
         <form id="fpStep2" class="fp-step" hidden>
-            <label for="fpCode">6-digit code</label>
+            <label for="fpCode">6-digit code <span class="req" aria-hidden="true">*</span></label>
             <input type="text" id="fpCode" class="fp-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
-            <label for="fpNew">New password</label>
+            <label for="fpNew">New password <span class="req" aria-hidden="true">*</span></label>
             <input type="password" id="fpNew" autocomplete="new-password" required>
-            <label for="fpNew2">Confirm new password</label>
+            <label for="fpNew2">Confirm new password <span class="req" aria-hidden="true">*</span></label>
             <input type="password" id="fpNew2" autocomplete="new-password" required>
             <button type="submit" class="btn btn-dark btn-large fp-btn">Change password</button>
             <button type="button" class="fp-link" id="fpResend">Send a new code</button>

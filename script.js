@@ -1240,6 +1240,14 @@ document.addEventListener("DOMContentLoaded", function () {
             fetchAndDisplayBooking(enteredReference, true, enteredEmail);
         });
 
+        /* a logged-in customer does not have to type the email again */
+        if (trackingEmailInput && !trackingEmailInput.value) {
+            try {
+                const me = JSON.parse(localStorage.getItem("multisportLoggedInUser")) || {};
+                if (me.email) trackingEmailInput.value = me.email;
+            } catch (e) {}
+        }
+
         const autoRef = localStorage.getItem("multisportBookingReference");
         if (autoRef) {
             /* the email comes from the booking just made, or from the logged-in account */

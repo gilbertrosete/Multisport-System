@@ -108,22 +108,22 @@
 
                         <div class="booking-fields-grid">
                             <div class="booking-field">
-                                <label for="guestFirstName">First name</label>
+                                <label for="guestFirstName">First name <span class="req" aria-hidden="true">*</span></label>
                                 <input type="text" id="guestFirstName" name="first_name" placeholder="Enter your first name" autocomplete="given-name" required>
                             </div>
 
                             <div class="booking-field">
-                                <label for="guestLastName">Last name</label>
+                                <label for="guestLastName">Last name <span class="req" aria-hidden="true">*</span></label>
                                 <input type="text" id="guestLastName" name="last_name" placeholder="Enter your last name" autocomplete="family-name" required>
                             </div>
 
                             <div class="booking-field">
-                                <label for="guestEmail">Email address</label>
+                                <label for="guestEmail">Email address <span class="req" aria-hidden="true">*</span></label>
                                 <input type="email" id="guestEmail" name="email" placeholder="you@example.com" autocomplete="email" required>
                             </div>
 
                             <div class="booking-field">
-                                <label for="guestPhone">Contact number</label>
+                                <label for="guestPhone">Contact number <span class="req" aria-hidden="true">*</span></label>
                                 <input type="tel" id="guestPhone" name="phone" placeholder="09123456789" autocomplete="tel" required>
                             </div>
                         </div>
@@ -141,12 +141,12 @@
 
                         <div class="booking-fields-grid">
                             <div class="booking-field" style="grid-column: 1 / -1;">
-                                <label for="guestAddress">Address</label>
+                                <label for="guestAddress">Address <span class="req" aria-hidden="true">*</span></label>
                                 <input type="text" id="guestAddress" name="address" placeholder="Enter your address" autocomplete="street-address" required>
                             </div>
 
                             <div class="booking-field" style="grid-column: 1 / -1;">
-                                <label for="guestPurpose">Purpose of reservation</label>
+                                <label for="guestPurpose">Purpose of reservation <span class="req" aria-hidden="true">*</span></label>
                                 <select id="guestPurpose" name="purpose" required>
                                     <option value="">Select purpose</option>
                                     <option value="recreational">Recreational activity</option>
@@ -301,13 +301,13 @@
             <div class="qr-total" id="modalTotalPriceDisplay">Total: ₱0.00</div>
 
             <div class="qr-field">
-                <label for="modalRefNumberInput">GCash reference no.</label>
+                <label for="modalRefNumberInput">GCash reference no. <span class="req" aria-hidden="true">*</span></label>
                 <input type="text" id="modalRefNumberInput" inputmode="numeric" autocomplete="off" maxlength="13" pattern="[0-9]{13}" placeholder="13-digit reference no.">
                 <small id="refHint" style="display:block;margin-top:6px;font-size:12px;color:#64748b;">Numbers only. You can find it on your GCash receipt (Ref No.).</small>
             </div>
 
             <div class="qr-field qr-proof">
-                <label for="modalProofInput">Payment screenshot</label>
+                <label for="modalProofInput">Payment screenshot <span class="req" aria-hidden="true">*</span></label>
                 <input type="file" id="modalProofInput" accept="image/png,image/jpeg,image/webp">
                 <small id="proofHint" style="display:block;margin-top:6px;font-size:12px;color:#64748b;">Upload a screenshot of your GCash receipt (JPG or PNG). The management uses it to confirm your payment.</small>
                 <img id="proofPreview" alt="Preview of your payment screenshot" hidden>

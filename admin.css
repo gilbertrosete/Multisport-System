@@ -3019,3 +3019,6 @@ body { background: var(--surface); }
     .admin-body .adm-dialog:has(.detail-proof) .adm-dialog-foot { padding-top: 12px; padding-bottom: 16px; }
 }
 /* === END DETAILS WINDOW TWO COLUMNS === */
+/* === REQUIRED FIELD MARK === */
+.req { color: #c2410c; font-weight: 700; margin-left: 2px; }
+/* === END REQUIRED FIELD MARK === */

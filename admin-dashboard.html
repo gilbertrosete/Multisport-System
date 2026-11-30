@@ -517,19 +517,19 @@
                 <h3 class="rep-h3">Add a walk-in / phone booking</h3>
                 <p class="rep-note">The booking is approved right away. Payment is collected by you, so no screenshot is needed. An email is sent only if you enter one.</p>
                 <div class="rep-controls">
-                    <div class="rep-field"><label for="wkName">Customer name</label><input type="text" id="wkName" class="adm-search" maxlength="100" autocomplete="off"></div>
+                    <div class="rep-field"><label for="wkName">Customer name <span class="req" aria-hidden="true">*</span></label><input type="text" id="wkName" class="adm-search" maxlength="100" autocomplete="off"></div>
                     <div class="rep-field"><label for="wkPhone">Mobile (optional)</label><input type="text" id="wkPhone" class="adm-search" placeholder="09XXXXXXXXX" maxlength="11" inputmode="numeric" autocomplete="off"></div>
                     <div class="rep-field"><label for="wkEmail">Email (optional)</label><input type="email" id="wkEmail" class="adm-search" maxlength="255" autocomplete="off"></div>
                 </div>
                 <div class="rep-controls" style="margin-top:16px">
-                    <div class="rep-field"><label for="wkCourt">Court</label>
+                    <div class="rep-field"><label for="wkCourt">Court <span class="req" aria-hidden="true">*</span></label>
                         <select id="wkCourt" class="adm-search"><option value="basketball">Basketball</option><option value="volleyball">Volleyball</option><option value="tennis">Tennis</option><option value="badminton">Badminton</option></select></div>
-                    <div class="rep-field"><label for="wkDate">Date</label><input type="date" id="wkDate" class="adm-search"></div>
-                    <div class="rep-field"><label for="wkTime">Start time</label>
+                    <div class="rep-field"><label for="wkDate">Date <span class="req" aria-hidden="true">*</span></label><input type="date" id="wkDate" class="adm-search"></div>
+                    <div class="rep-field"><label for="wkTime">Start time <span class="req" aria-hidden="true">*</span></label>
                         <select id="wkTime" class="adm-search"><option>8:00 AM</option><option>10:00 AM</option><option>12:00 PM</option><option>2:00 PM</option><option>4:00 PM</option><option>6:00 PM</option><option>8:00 PM</option></select></div>
-                    <div class="rep-field"><label for="wkHours">Duration</label>
+                    <div class="rep-field"><label for="wkHours">Duration <span class="req" aria-hidden="true">*</span></label>
                         <select id="wkHours" class="adm-search"><option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option><option value="4">4 hours</option></select></div>
-                    <div class="rep-field"><label for="wkPay">Paid by</label>
+                    <div class="rep-field"><label for="wkPay">Paid by <span class="req" aria-hidden="true">*</span></label>
                         <select id="wkPay" class="adm-search"><option>Cash</option><option>GCash</option><option>Maya</option><option>Other</option></select></div>
                 </div>
                 <div class="rep-actions" style="margin-top:18px;align-items:center">
@@ -542,9 +542,9 @@
                 <h3 class="rep-h3">Block dates</h3>
                 <p class="rep-note">Customers cannot book blocked dates. Reservations that already exist are not changed; handle them in Reservations.</p>
                 <div class="rep-controls">
-                    <div class="rep-field"><label for="blkCourt">Court</label>
+                    <div class="rep-field"><label for="blkCourt">Court <span class="req" aria-hidden="true">*</span></label>
                         <select id="blkCourt" class="adm-search"><option value="all">All courts</option><option value="basketball">Basketball</option><option value="volleyball">Volleyball</option><option value="tennis">Tennis</option><option value="badminton">Badminton</option></select></div>
-                    <div class="rep-field"><label for="blkFrom">From</label><input type="date" id="blkFrom" class="adm-search"></div>
+                    <div class="rep-field"><label for="blkFrom">From <span class="req" aria-hidden="true">*</span></label><input type="date" id="blkFrom" class="adm-search"></div>
                     <div class="rep-field"><label for="blkTo">To</label><input type="date" id="blkTo" class="adm-search"></div>
                     <div class="rep-field"><label for="blkReason">Reason</label><input type="text" id="blkReason" class="adm-search" maxlength="150" placeholder="Maintenance, community event..."></div>
                 </div>

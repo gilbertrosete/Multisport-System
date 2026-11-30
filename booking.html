@@ -145,12 +145,12 @@
 
                         <div class="booking-fields-grid">
                             <div class="booking-field">
-                                <label for="bookingDate">Reservation date</label>
+                                <label for="bookingDate">Reservation date <span class="req" aria-hidden="true">*</span></label>
                                 <input type="date" id="bookingDate" name="booking_date" onchange="updateLiveBookingSummary()" oninput="updateLiveBookingSummary()">
                             </div>
 
                             <div class="booking-field">
-                                <label for="bookingDuration">Duration</label>
+                                <label for="bookingDuration">Duration <span class="req" aria-hidden="true">*</span></label>
                                 <select id="bookingDuration" name="duration" onchange="updateLiveBookingSummary()">
                                     <option value="">Select duration</option>
                                     <option value="1">1 hour</option>
@@ -162,7 +162,7 @@
 
                             <!-- shown only to logged-in customers (guests answer this on the guest form) -->
                             <div class="booking-field" id="accountPurposeField" style="grid-column: 1 / -1; display: none;">
-                                <label for="bookingPurpose">Purpose of reservation</label>
+                                <label for="bookingPurpose">Purpose of reservation <span class="req" aria-hidden="true">*</span></label>
                                 <select id="bookingPurpose" name="purpose">
                                     <option value="">Select purpose</option>
                                     <option value="Recreational activity">Recreational activity</option>
@@ -289,13 +289,13 @@
             <div class="qr-total" id="modalTotalPriceDisplay">Total: ₱0.00</div>
 
             <div class="qr-field">
-                <label for="modalRefNumberInput">GCash reference no.</label>
+                <label for="modalRefNumberInput">GCash reference no. <span class="req" aria-hidden="true">*</span></label>
                 <input type="text" id="modalRefNumberInput" inputmode="numeric" autocomplete="off" maxlength="13" pattern="[0-9]{13}" placeholder="13-digit reference no.">
                 <small id="refHint" style="display:block;margin-top:6px;font-size:12px;color:#64748b;">Numbers only. You can find it on your GCash receipt (Ref No.).</small>
             </div>
 
             <div class="qr-field qr-proof">
-                <label for="modalProofInput">Payment screenshot</label>
+                <label for="modalProofInput">Payment screenshot <span class="req" aria-hidden="true">*</span></label>
                 <input type="file" id="modalProofInput" accept="image/png,image/jpeg,image/webp">
                 <small id="proofHint" style="display:block;margin-top:6px;font-size:12px;color:#64748b;">Upload a screenshot of your GCash receipt (JPG or PNG). The management uses it to confirm your payment.</small>
                 <img id="proofPreview" alt="Preview of your payment screenshot" hidden>

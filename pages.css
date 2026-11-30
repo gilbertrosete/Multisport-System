@@ -5436,3 +5436,8 @@ body:is(#bookingPage, #guestBookingPage) .policy-note li { margin: 0 0 4px; }
 .pw-eye:hover { color: #fff; background: rgba(255, 255, 255, .08); }
 .pw-eye:focus-visible { outline: 2px solid #ef7435; outline-offset: 1px; }
 /* ===== END PASSWORD EYE ===== */
+
+/* === REQUIRED FIELD MARK === */
+.req { color: #c2410c; font-weight: 700; margin-left: 2px; }
+.auth-card .req, .qr-card .req { color: #ff8a4c; }
+/* === END REQUIRED FIELD MARK === */
