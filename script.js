@@ -555,6 +555,8 @@ window.updateLiveBookingSummary = function () {
             }
         } else {
             if (summaryMethod) summaryMethod.textContent = "Customer Account";
+            const purposeField = document.getElementById("accountPurposeField");
+            if (purposeField) purposeField.style.display = "";
             if (continueBtn) {
                 if (loggedInUserRaw) {
                     continueBtn.href = "#";
@@ -570,6 +572,8 @@ window.updateLiveBookingSummary = function () {
                         if (!selectedFacility) missingFields.push("Facility");
                         if (!selectedDate || selectedDate === "Not selected") missingFields.push("Reservation Date");
                         if (!selectedTime || selectedTime === "Not selected") missingFields.push("Preferred Time");
+                        const purposeSel = document.getElementById("bookingPurpose");
+                        if (purposeSel && !purposeSel.value) missingFields.push("Purpose of reservation");
 
                         if (missingFields.length > 0) {
                             alert("⚠️ Missing required details!\n\nPlease complete: " + missingFields.join(", "));
@@ -1011,7 +1015,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     email: user.email || "customer@multisport.com",
                     phone: user.phone || "N/A",
                     address: user.address || "N/A",
-                    purpose: "Customer Account Reservation",
+                    purpose: (document.getElementById("bookingPurpose") && document.getElementById("bookingPurpose").value) || "Customer Account Reservation",
                     organization: "N/A",
                     facility: localStorage.getItem("multisportSelectedFacility") || "Basketball Court",
                     booking_date: rawDate,

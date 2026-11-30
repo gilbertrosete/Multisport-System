@@ -159,6 +159,19 @@
                                     <option value="4">4 hours</option>
                                 </select>
                             </div>
+
+                            <!-- shown only to logged-in customers (guests answer this on the guest form) -->
+                            <div class="booking-field" id="accountPurposeField" style="grid-column: 1 / -1; display: none;">
+                                <label for="bookingPurpose">Purpose of reservation</label>
+                                <select id="bookingPurpose" name="purpose">
+                                    <option value="">Select purpose</option>
+                                    <option value="Recreational activity">Recreational activity</option>
+                                    <option value="Training / Practice">Training / Practice</option>
+                                    <option value="Competition / Tournament">Competition / Tournament</option>
+                                    <option value="Community activity">Community activity</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
                         </div>
 
                         <span class="schedule-label" id="timeSlotLabel">Preferred time</span>
@@ -270,7 +283,7 @@
 
         <div class="qr-body">
             <div class="qr-code-box">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=MoldexRealtyPayment" alt="Payment QR code">
+                <img src="img/payment-qr.png" alt="Payment QR code" onerror="this.onerror=null; this.src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=MoldexRealtyPayment';">
             </div>
 
             <div class="qr-total" id="modalTotalPriceDisplay">Total: ₱0.00</div>
