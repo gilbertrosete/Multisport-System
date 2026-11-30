@@ -223,7 +223,7 @@
         const loggedInUserRaw = localStorage.getItem("multisportLoggedInUser");
 
         if (!loggedInUserRaw) {
-            alert("⚠️ Please log in first to view your profile dashboard.");
+            alert("Please log in first to view your profile dashboard.");
             window.location.href = "login.html";
             return;
         }
@@ -314,7 +314,7 @@
             document.getElementById("userProfileBookingsTable").innerHTML = `
                 <tr>
                     <td colspan="5" class="res-empty res-error">
-                        ⚠️ Cannot connect to the Node.js backend. Please make sure <code>node server.js</code> is running.
+                        Cannot connect to the Node.js backend. Please make sure <code>node server.js</code> is running.
                     </td>
                 </tr>
             `;

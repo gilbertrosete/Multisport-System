@@ -5,6 +5,20 @@
 
 const API_BASE = "/api";
 
+const SPORT_ICON_PATHS = {
+    basketball: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6c3.2 3.2 3.2 9.6 0 12.8M18.4 5.6c-3.2 3.2-3.2 9.6 0 12.8"/>',
+    volleyball: '<circle cx="12" cy="12" r="9"/><path d="M12 3c-.8 4.2 1.2 8.2 5.6 10.4M3.6 14.2C8.6 12.4 12.4 13.6 14.4 20.6M20.4 8.6c-4.4-.6-8.2 1-10 4.6M7.2 4.6c1.2 2.6 1 5.4-.6 8.4"/>',
+    tennis: '<circle cx="12" cy="12" r="9"/><path d="M5.3 5.3c3.8 3.8 3.8 9.6 0 13.4M18.7 5.3c-3.8 3.8-3.8 9.6 0 13.4"/>',
+    badminton: '<circle cx="12" cy="19.2" r="2"/><path d="M10.5 17.6 6.2 5M13.5 17.6 17.8 5M12 17.2V5M5.4 5c4.2-1.6 9-1.6 13.2 0"/>',
+    none: '<rect x="3" y="6" width="18" height="12" rx="1.2"/><path d="M12 6v12M3 12h4M17 12h4"/>'
+};
+/* simple line icons that replace the emoji (same look on every phone and browser) */
+window.sportIconHTML = function (key) {
+    const p = SPORT_ICON_PATHS[key] || SPORT_ICON_PATHS.none;
+    return '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+};
+
+
 // Strict Input Validation Helper Functions
 window.validateNameInput = function(nameStr) {
     const nameRegex = /^[A-Za-zÑñ\s]+$/;
@@ -431,10 +445,10 @@ async function syncOccupiedTimeSlots() {
 
 window.updateLiveBookingSummary = function () {
     const facilityData = {
-        basketball: { name: "Basketball Court", type: "Indoor · Basketball", icon: "🏀", rate: 500 },
-        volleyball: { name: "Volleyball Court", type: "Indoor · Volleyball", icon: "🏐", rate: 500 },
-        tennis: { name: "Tennis Court", type: "Outdoor · Tennis", icon: "🎾", rate: 500 },
-        badminton: { name: "Badminton Court", type: "Indoor · Badminton", icon: "🏸", rate: 300 }
+        basketball: { name: "Basketball Court", type: "Indoor · Basketball", icon: "basketball", rate: 500 },
+        volleyball: { name: "Volleyball Court", type: "Indoor · Volleyball", icon: "volleyball", rate: 500 },
+        tennis: { name: "Tennis Court", type: "Outdoor · Tennis", icon: "tennis", rate: 500 },
+        badminton: { name: "Badminton Court", type: "Indoor · Badminton", icon: "badminton", rate: 300 }
     };
 
     const selectedFacility = document.querySelector('input[name="facility"]:checked');
@@ -445,7 +459,7 @@ window.updateLiveBookingSummary = function () {
     let facilityRate = 0;
     if (selectedFacility && facilityData[selectedFacility.value]) {
         const fac = facilityData[selectedFacility.value];
-        if (icon) icon.textContent = fac.icon;
+        if (icon) icon.innerHTML = window.sportIconHTML(fac.icon);
         if (name) name.textContent = fac.name;
         if (type) type.textContent = fac.type;
         facilityRate = fac.rate;
@@ -457,7 +471,7 @@ window.updateLiveBookingSummary = function () {
         localStorage.removeItem("multisportSelectedFacility");
         localStorage.removeItem("multisportSelectedIcon");
         localStorage.removeItem("multisportFacilityRate");
-        if (icon) icon.textContent = "❓";
+        if (icon) icon.innerHTML = window.sportIconHTML("none");
         if (name) name.textContent = "Select a facility";
         if (type) type.textContent = "No facility chosen";
     }
@@ -541,7 +555,7 @@ window.updateLiveBookingSummary = function () {
                     if (!selTime || selTime === "Not selected") missingFields.push("Preferred Time");
 
                     if (missingFields.length > 0) {
-                        alert("⚠️ Missing required details!\n\nPlease complete: " + missingFields.join(", "));
+                        alert("Missing required details!\n\nPlease complete: " + missingFields.join(", "));
                         return;
                     }
 
@@ -576,7 +590,7 @@ window.updateLiveBookingSummary = function () {
                         if (purposeSel && !purposeSel.value) missingFields.push("Purpose of reservation");
 
                         if (missingFields.length > 0) {
-                            alert("⚠️ Missing required details!\n\nPlease complete: " + missingFields.join(", "));
+                            alert("Missing required details!\n\nPlease complete: " + missingFields.join(", "));
                             return;
                         }
 
@@ -796,7 +810,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (document.querySelector(".guest-booking-page") || document.title.toLowerCase().includes("guest") || guestFirstName) {
         const savedFacility = localStorage.getItem("multisportSelectedFacility") || "Select a facility";
-        const savedIcon = localStorage.getItem("multisportSelectedIcon") || "❓";
+        const savedIcon = localStorage.getItem("multisportSelectedIcon") || "none";
         const savedDate = localStorage.getItem("multisportSelectedDate") || "Not selected";
         const savedTime = localStorage.getItem("multisportSelectedTime") || "Not selected";
         const savedPrice = localStorage.getItem("multisportTotalPrice") || "₱0.00";
@@ -805,7 +819,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const titleEl = document.querySelector(".summary-preview-content strong") || document.querySelector(".selected-facility-name");
         const subEl = document.querySelector(".summary-preview-content span:last-child");
 
-        if (iconEl && iconEl.children.length === 0) iconEl.textContent = savedIcon;
+        if (iconEl && iconEl.children.length === 0) iconEl.innerHTML = window.sportIconHTML(savedIcon);
         if (titleEl) titleEl.textContent = savedFacility;
         if (subEl) subEl.textContent = "Total: " + savedPrice;
 
@@ -846,33 +860,33 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!purposeVal) specificMissing.push("Purpose of reservation");
 
                 if (specificMissing.length > 0) {
-                    alert("⚠️ Please fill in your " + specificMissing.join(", ") + ".");
+                    alert("Please fill in your " + specificMissing.join(", ") + ".");
                     return;
                 }
 
                 if (!validateNameInput(fName)) {
-                    alert("⚠️ Invalid First Name!\nNumbers and special characters are not allowed.");
+                    alert("Invalid First Name!\nNumbers and special characters are not allowed.");
                     guestFirstName.focus();
                     return;
                 }
                 if (!validateNameInput(lName)) {
-                    alert("⚠️ Invalid Last Name!\nNumbers and special characters are not allowed.");
+                    alert("Invalid Last Name!\nNumbers and special characters are not allowed.");
                     guestLastName.focus();
                     return;
                 }
                 if (!validateEmailInput(emailVal)) {
-                    alert("⚠️ Invalid Email Address!\nPlease enter a valid email format (e.g., name@gmail.com).");
+                    alert("Invalid Email Address!\nPlease enter a valid email format (e.g., name@gmail.com).");
                     guestEmail.focus();
                     return;
                 }
                 if (!validatePhoneInput(phoneVal)) {
-                    alert("⚠️ Please enter a valid contact number (Example: 09123456789).");
+                    alert("Please enter a valid contact number (Example: 09123456789).");
                     guestPhone.focus();
                     return;
                 }
 
                 if (confirmCheckbox && !confirmCheckbox.checked) {
-                    alert("⚠️ Please confirm and check the agreement box before submitting your reservation.");
+                    alert("Please confirm and check the agreement box before submitting your reservation.");
                     confirmCheckbox.focus();
                     return;
                 }
@@ -1106,14 +1120,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 const booking = found && found.success ? found.booking : null;
 
                 if (!booking) {
-                    alert("⚠️ Reservation not found.\nPlease double-check the reference code and the email you used for the booking.");
+                    alert("Reservation not found.\nPlease double-check the reference code and the email you used for the booking.");
                     if (trackingPreview) trackingPreview.style.display = "none";
                     return;
                 }
                 window.__trackEmail = emailCode; /* cancel.js needs it to refresh the booking */
 
                 if (isUserSearch) {
-                    alert("✅ Reservation Record Found!\nReference: " + booking.reference_no + "\nStatus: " + (booking.booking_status || "Pending"));
+                    alert("Reservation Record Found!\nReference: " + booking.reference_no + "\nStatus: " + (booking.booking_status || "Pending"));
                 }
 
                 if (trackingReference) trackingReference.textContent = booking.reference_no;
@@ -1280,19 +1294,19 @@ document.addEventListener("DOMContentLoaded", function () {
             const address = addressInput ? addressInput.value.trim() : "N/A";
 
             if (!validateNameInput(firstName)) {
-                alert("⚠️ Invalid First Name!\nNumbers and special characters are not allowed.");
+                alert("Invalid First Name!\nNumbers and special characters are not allowed.");
                 return;
             }
             if (!validateNameInput(lastName)) {
-                alert("⚠️ Invalid Last Name!\nNumbers and special characters are not allowed.");
+                alert("Invalid Last Name!\nNumbers and special characters are not allowed.");
                 return;
             }
             if (!validateEmailInput(email)) {
-                alert("⚠️ Invalid Email Address!\nPlease enter a valid email format (e.g., name@gmail.com).");
+                alert("Invalid Email Address!\nPlease enter a valid email format (e.g., name@gmail.com).");
                 return;
             }
             if (!validatePhoneInput(phone)) {
-                alert("⚠️ Please enter a valid contact number (Example: 09123456789).");
+                alert("Please enter a valid contact number (Example: 09123456789).");
                 return;
             }
 
@@ -1310,7 +1324,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 const data = await response.json();
                 if (data.success) {
-                    alert("✅ Your account has been created.\n\nYou can now log in. Taking you to the login page...");
+                    alert("Your account has been created.\n\nYou can now log in. Taking you to the login page...");
                     window.location.href = "login.html";
                 } else {
                     alert(data.message || "Registration failed.");
@@ -1463,7 +1477,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         const statusBanner = document.createElement("div");
                         const statusTitle = currentFacStatus === "maintenance" ? "Under Maintenance" : "Unavailable / Occupied Event";
                         statusBanner.style.cssText = "background: #fee2e2; border: 1px solid #f87171; color: #991b1b; padding: 12px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; text-align: center; margin-bottom: 12px;";
-                        statusBanner.innerHTML = `⚠️ This court is currently <strong>${statusTitle}</strong>. Booking is disabled.`;
+                        statusBanner.innerHTML = `This court is currently <strong>${statusTitle}</strong>. Booking is disabled.`;
                         slotsContainer.appendChild(statusBanner);
                     }
 
@@ -1878,10 +1892,10 @@ window.selectSlotAndBook = function(sport, date, timeSlot) {
     const cleanSport = String(sport || "").toLowerCase().trim();
 
     const facilityData = {
-        basketball: { name: "Basketball Court", icon: "🏀", rate: 500 },
-        volleyball: { name: "Volleyball Court", icon: "🏐", rate: 500 },
-        tennis: { name: "Tennis Court", icon: "🎾", rate: 500 },
-        badminton: { name: "Badminton Court", icon: "🏸", rate: 300 }
+        basketball: { name: "Basketball Court", icon: "basketball", rate: 500 },
+        volleyball: { name: "Volleyball Court", icon: "volleyball", rate: 500 },
+        tennis: { name: "Tennis Court", icon: "tennis", rate: 500 },
+        badminton: { name: "Badminton Court", icon: "badminton", rate: 300 }
     };
 
     let matchedKey = "basketball";

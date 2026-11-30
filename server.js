@@ -435,11 +435,11 @@ function cleanDuration(value) {
 // Calls back with an error message when the request cannot be booked, or null when it is free.
 function findScheduleProblem(facility, dateStr, timeSlot, durationHours, done, excludeId) {
     const start = hourOf(timeSlot);
-    if (start === null) return done(null, '⚠️ Please choose a valid start time.');
+    if (start === null) return done(null, 'Please choose a valid start time.');
     const end = start + durationHours;
 
     if (end > CLOSING_HOUR) {
-        return done(null, '⚠️ The facility closes at 10:00 PM.\n\nPlease choose a shorter duration or an earlier start time.');
+        return done(null, 'The facility closes at 10:00 PM.\n\nPlease choose a shorter duration or an earlier start time.');
     }
 
     const courtKey = courtKeyOf(facility);
@@ -449,7 +449,7 @@ function findScheduleProblem(facility, dateStr, timeSlot, durationHours, done, e
         [courtKey || '', dateStr], (blErr, blRows) => {
             if (!blErr && blRows && blRows.length) {
                 const why = blRows[0].reason ? ' (' + blRows[0].reason + ')' : '';
-                return done(null, `⚠️ This date is not available${why}.\n\nPlease choose another date.`);
+                return done(null, `This date is not available${why}.\n\nPlease choose another date.`);
             }
             checkStatus();
         });
@@ -459,7 +459,7 @@ function findScheduleProblem(facility, dateStr, timeSlot, durationHours, done, e
     if (courtKey) {
         return db.query("SELECT status FROM facility_status WHERE facility_key = ?", [courtKey], (stErr, stRows) => {
             if (!stErr && stRows.length && stRows[0].status && stRows[0].status !== 'available') {
-                return done(null, `⚠️ This court is currently ${stRows[0].status}.\n\nPlease choose another court or try again later.`);
+                return done(null, `This court is currently ${stRows[0].status}.\n\nPlease choose another court or try again later.`);
             }
             checkOverlap();
         });
@@ -489,7 +489,7 @@ function findScheduleProblem(facility, dateStr, timeSlot, durationHours, done, e
             });
 
             if (clash) {
-                return done(null, `⚠️ Slot Unavailable!\n\nThis schedule (${timeSlot}, ${durationHours} hour${durationHours > 1 ? 's' : ''}) for ${facility} on ${dateStr} overlaps an existing reservation.`);
+                return done(null, `Slot Unavailable!\n\nThis schedule (${timeSlot}, ${durationHours} hour${durationHours > 1 ? 's' : ''}) for ${facility} on ${dateStr} overlaps an existing reservation.`);
             }
             done(null, null);
         });
@@ -1059,7 +1059,7 @@ app.post('/api/login', limitAccount, (req, res) => {
         const mins = Math.ceil((slot.lockedUntil - Date.now()) / 60000);
         return res.json({
             success: false,
-            message: '⚠️ Security Alert: You entered incorrect credentials 3 times in a row. Please try again in ' + mins + ' minute' + (mins > 1 ? 's' : '') + ', or use "Forgot password".'
+            message: 'Security Alert: You entered incorrect credentials 3 times in a row. Please try again in ' + mins + ' minute' + (mins > 1 ? 's' : '') + ', or use "Forgot password".'
         });
     }
 
@@ -1069,7 +1069,7 @@ app.post('/api/login', limitAccount, (req, res) => {
         if (remaining <= 0) slot.lockedUntil = Date.now() + LOGIN_LOCK_MS;
         return res.json({
             success: false,
-            message: `Invalid email or password. ${remaining > 0 ? remaining + ' attempt(s) remaining.' : '⚠️ Warning: 3 consecutive failed login attempts recorded. Login is paused for 5 minutes.'}`
+            message: `Invalid email or password. ${remaining > 0 ? remaining + ' attempt(s) remaining.' : 'Warning: 3 consecutive failed login attempts recorded. Login is paused for 5 minutes.'}`
         });
     };
 
