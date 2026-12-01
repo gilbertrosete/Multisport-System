@@ -35,7 +35,7 @@
             localStorage.removeItem('multisportAdminToken');
             localStorage.removeItem('multisportAdminSession');
         } catch (e) { /* ignore */ }
-        window.location.replace('login.html');
+        window.location.replace('admin-login');
     }
     if (!token()) { kickOut(); return; }
 
@@ -1765,9 +1765,82 @@
             });
         })();
 
+        /* ---------- Administrators: list, add another admin, change my own password ---------- */
+        (function () {
+            if (!$('admBody')) return;
+            var me = '';
+
+            function fullName(a) { return ((a.firstName || '') + ' ' + (a.lastName || '')).trim() || '—'; }
+
+            async function loadAdmins() {
+                var body = $('admBody');
+                try {
+                    var res = await authFetch(API + '/admin/admins');
+                    var d = await res.json();
+                    if (!res.ok || !d.success) throw new Error(d.message || ('HTTP ' + res.status));
+                    me = String(d.me || '').toLowerCase();
+                    body.innerHTML = d.admins.map(function (a) {
+                        var self = String(a.email || '').toLowerCase() === me;
+                        var status = a.disabled ? '<span class="pill pill-rejected">Disabled</span>' : '<span class="pill pill-approved">Active</span>';
+                        var action = self ? '<small>You</small>'
+                            : '<button type="button" class="abtn' + (a.disabled ? ' go' : '') + '" data-adm-toggle="' + Number(a.id) + '" data-adm-disable="' + (a.disabled ? '0' : '1') + '">' + (a.disabled ? 'Enable' : 'Disable') + '</button>';
+                        return '<tr><td>' + esc(fullName(a)) + '</td><td>' + esc(a.email) + '</td><td>' + status + '</td><td>' + action + '</td></tr>';
+                    }).join('') || '<tr><td colspan="4" class="table-empty">No administrators found.</td></tr>';
+                } catch (err) {
+                    body.innerHTML = '<tr><td colspan="4" class="table-empty">Could not load the administrators. Update server.js, then restart it.</td></tr>';
+                }
+            }
+            window.admOpenAdmins = loadAdmins;
+
+            async function send(method, url, payload) {
+                var res = await authFetch(API + url, { method: method, body: payload ? JSON.stringify(payload) : undefined });
+                var data = {}; try { data = await res.json(); } catch (e) { /* ignore */ }
+                return data;
+            }
+
+            $('nadSave').addEventListener('click', async function () {
+                var btn = this; btn.disabled = true;
+                try {
+                    var d = await send('POST', '/admin/admins', { firstName: $('nadFirst').value, lastName: $('nadLast').value, email: $('nadEmail').value, password: $('nadPass').value });
+                    if (d.success) {
+                        toast('Administrator account created.');
+                        ['nadFirst', 'nadLast', 'nadEmail', 'nadPass'].forEach(function (id) { $(id).value = ''; });
+                        loadAdmins();
+                    } else toast(d.message || 'Could not create the account.', true);
+                } catch (err) { toast('Could not reach the server.', true); }
+                btn.disabled = false;
+            });
+
+            $('cpSave').addEventListener('click', async function () {
+                var btn = this;
+                if ($('cpNew').value !== $('cpNew2').value) { toast('The new passwords do not match.', true); return; }
+                btn.disabled = true;
+                try {
+                    var d = await send('POST', '/admin/change-password', { currentPassword: $('cpCurrent').value, newPassword: $('cpNew').value });
+                    if (d.success) {
+                        toast('Password changed.');
+                        ['cpCurrent', 'cpNew', 'cpNew2'].forEach(function (id) { $(id).value = ''; });
+                    } else toast(d.message || 'Could not change the password.', true);
+                } catch (err) { toast('Could not reach the server.', true); }
+                btn.disabled = false;
+            });
+
+            document.addEventListener('click', async function (e) {
+                var t = e.target.closest('[data-adm-toggle]');
+                if (!t) return;
+                var disable = t.getAttribute('data-adm-disable') === '1';
+                if (disable && !window.confirm('Disable this administrator? They will be signed out and cannot log in until you enable the account again.')) return;
+                try {
+                    var d = await send('PUT', '/admin/admins/' + t.getAttribute('data-adm-toggle') + '/disabled', { disabled: disable });
+                    if (d.success) { toast(disable ? 'Administrator disabled.' : 'Administrator enabled.'); loadAdmins(); }
+                    else toast(d.message || 'Could not update the account.', true);
+                } catch (err) { toast('Could not reach the server.', true); }
+            });
+        })();
+
         /* one view at a time: the sidebar switches between Overview, Revenue,
            Reservations, Calendar and Courts instead of one very long page */
-        var VIEWS = ['overview', 'revenue', 'reservations', 'users', 'reports', 'schedule', 'calendar', 'facilityControlSection'];
+        var VIEWS = ['overview', 'revenue', 'reservations', 'users', 'reports', 'schedule', 'admins', 'calendar', 'facilityControlSection'];
         var mainEl = document.querySelector('.adm-main');
         var navLinks = document.querySelectorAll('.adm-nav a[data-nav]');
         window.admShowView = function (id, keepScroll) {
@@ -1778,6 +1851,7 @@
             if (id === 'users' && window.admLoadUsers) window.admLoadUsers();
             if (id === 'reports' && window.admOpenReports) window.admOpenReports();
             if (id === 'schedule' && window.admOpenSchedule) window.admOpenSchedule();
+            if (id === 'admins' && window.admOpenAdmins) window.admOpenAdmins();
             if (id === 'calendar' && window.admRefreshBlocks) window.admRefreshBlocks();
             if (!keepScroll) window.scrollTo(0, 0);
         };

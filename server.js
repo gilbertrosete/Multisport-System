@@ -127,11 +127,13 @@ const limitRequests = rateLimit(30, MIN15, 'Too many requests from this device.'
 // node server.js signs the admin out (just log in again).
 // ---------------------------------------------------------------
 const adminTokens = new Map(); // token -> expiry time (ms)
+const adminTokenOwner = new Map(); // token -> email of the admin who logged in
 const ADMIN_SESSION_MS = 8 * 60 * 60 * 1000; // 8 hours
 
-function issueAdminToken() {
+function issueAdminToken(email) {
     const token = crypto.randomBytes(32).toString('hex');
     adminTokens.set(token, Date.now() + ADMIN_SESSION_MS);
+    adminTokenOwner.set(token, String(email || '').trim().toLowerCase());
     return token;
 }
 
@@ -140,9 +142,10 @@ function requireAdmin(req, res, next) {
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
     const expires = token ? adminTokens.get(token) : null;
     if (!expires || expires < Date.now()) {
-        if (token) adminTokens.delete(token);
+        if (token) { adminTokens.delete(token); adminTokenOwner.delete(token); }
         return res.status(401).json({ success: false, message: 'Admin login required.' });
     }
+    req.adminEmail = adminTokenOwner.get(token) || '';
     next();
 }
 
@@ -167,7 +170,7 @@ function requireUser(req, res, next) {
 
 app.post('/api/admin/logout', (req, res) => {
     const header = String(req.headers.authorization || '');
-    if (header.startsWith('Bearer ')) { adminTokens.delete(header.slice(7).trim()); userTokens.delete(header.slice(7).trim()); }
+    if (header.startsWith('Bearer ')) { adminTokens.delete(header.slice(7).trim()); adminTokenOwner.delete(header.slice(7).trim()); userTokens.delete(header.slice(7).trim()); }
     res.json({ success: true });
 });
 
@@ -1085,16 +1088,23 @@ app.post('/api/login', limitAccount, (req, res) => {
         try { match = await bcrypt.compare(password, user.password); } catch (e) { match = false; }
         if (!match) return failed();
 
-        if (Number(user.disabled) === 1 && user.role !== 'admin') {
+        if (Number(user.disabled) === 1) {
             return res.json({ success: false, message: 'This account has been disabled. Please contact Moldex Realty for help.' });
         }
 
+        const isAdmin = user.role === 'admin';
+        const adminPortal = String((req.body || {}).portal || '') === 'admin';
+        /* two separate doors: administrators use /admin-login, customers use /login */
+        if (isAdmin && !adminPortal) {
+            return res.json({ success: false, message: 'This is an administrator account. Please sign in through the administrator login page.', useAdminLogin: true });
+        }
+        if (!isAdmin && adminPortal) return failed();
+
         delete loginAttempts[key];
 
-        const isAdmin = user.role === 'admin';
         res.json({
             success: true,
-            token: isAdmin ? issueAdminToken() : undefined,
+            token: isAdmin ? issueAdminToken(user.email) : undefined,
             userToken: isAdmin ? undefined : issueUserToken(user.email),
             user: {
                 email: user.email,
@@ -1287,6 +1297,86 @@ app.put('/api/admin/users/:id/disabled', requireAdmin, (req, res) => {
             if (disable) for (const [t, v] of userTokens) if (v.email === email) userTokens.delete(t);
             res.json({ success: true, disabled: disable });
         });
+    });
+});
+
+// ---------------------------------------------------------------
+// ADMIN: ADMINISTRATOR ACCOUNTS (an admin can add another admin; customers can never become admin)
+// ---------------------------------------------------------------
+app.get('/api/admin/admins', requireAdmin, (req, res) => {
+    db.query("SELECT id, email, firstName, lastName, COALESCE(disabled, 0) AS disabled, created_at FROM users WHERE role = 'admin' ORDER BY id ASC", (err, rows) => {
+        if (err) { console.error('Admin list error:', err); return res.status(500).json({ success: false, message: 'Database error' }); }
+        res.json({
+            success: true,
+            me: req.adminEmail,
+            admins: rows.map(r => ({ id: r.id, email: r.email, firstName: r.firstName, lastName: r.lastName, disabled: Number(r.disabled) === 1, created_at: r.created_at }))
+        });
+    });
+});
+
+app.post('/api/admin/admins', requireAdmin, async (req, res) => {
+    const b = req.body || {};
+    const firstName = String(b.firstName || '').trim().slice(0, 100);
+    const lastName = String(b.lastName || '').trim().slice(0, 100);
+    const email = String(b.email || '').trim().toLowerCase();
+    const password = String(b.password || '');
+    if (!firstName) return res.status(400).json({ success: false, message: 'Please enter the first name.' });
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ success: false, message: 'Please enter a valid email address.' });
+    if (password.length < 8) return res.status(400).json({ success: false, message: 'The temporary password must be at least 8 characters.' });
+    db.query('SELECT id FROM users WHERE LOWER(TRIM(email)) = ?', [email], async (err, rows) => {
+        if (err) { console.error('Add admin error:', err); return res.status(500).json({ success: false, message: 'Database error' }); }
+        if (rows.length) return res.status(409).json({ success: false, message: 'That email already has an account. Use a different email for the new administrator.' });
+        try {
+            const hash = await bcrypt.hash(password, 10);
+            db.query("INSERT INTO users (email, password, firstName, lastName, role) VALUES (?, ?, ?, ?, 'admin')", [email, hash, firstName, lastName], (err2) => {
+                if (err2) { console.error('Add admin error:', err2); return res.status(500).json({ success: false, message: 'Database error' }); }
+                res.json({ success: true, message: 'Administrator account created. Give them the email and temporary password, and ask them to change it after the first login.' });
+            });
+        } catch (e) {
+            console.error('Add admin error:', e);
+            res.status(500).json({ success: false, message: 'Could not create the account.' });
+        }
+    });
+});
+
+app.put('/api/admin/admins/:id/disabled', requireAdmin, (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id < 1) return res.status(400).json({ success: false, message: 'Invalid account.' });
+    const disable = (req.body || {}).disabled === true || (req.body || {}).disabled === 1;
+    db.query("SELECT email, role FROM users WHERE id = ?", [id], (err, rows) => {
+        if (err) { console.error('Admin status error:', err); return res.status(500).json({ success: false, message: 'Database error' }); }
+        if (!rows.length || rows[0].role !== 'admin') return res.status(404).json({ success: false, message: 'Administrator not found.' });
+        const email = String(rows[0].email || '').trim().toLowerCase();
+        if (disable && email === req.adminEmail) return res.status(400).json({ success: false, message: 'You cannot disable your own account.' });
+        db.query('UPDATE users SET disabled = ? WHERE id = ?', [disable ? 1 : 0, id], (err2) => {
+            if (err2) { console.error('Admin status error:', err2); return res.status(500).json({ success: false, message: 'Database error' }); }
+            if (disable) for (const [t, owner] of adminTokenOwner) if (owner === email) { adminTokens.delete(t); adminTokenOwner.delete(t); }
+            res.json({ success: true, disabled: disable });
+        });
+    });
+});
+
+app.post('/api/admin/change-password', requireAdmin, limitAccount, (req, res) => {
+    const current = String((req.body || {}).currentPassword || '');
+    const next = String((req.body || {}).newPassword || '');
+    if (!current || !next) return res.status(400).json({ success: false, message: 'Please fill in both passwords.' });
+    if (next.length < 8) return res.status(400).json({ success: false, message: 'The new password must be at least 8 characters.' });
+    if (next === current) return res.status(400).json({ success: false, message: 'The new password must be different from the current one.' });
+    db.query("SELECT id, password FROM users WHERE LOWER(TRIM(email)) = ? AND role = 'admin'", [req.adminEmail], async (err, rows) => {
+        if (err) { console.error('Admin password error:', err); return res.status(500).json({ success: false, message: 'Database error' }); }
+        if (!rows.length) return res.status(404).json({ success: false, message: 'Account not found. Please log in again.' });
+        let ok = false;
+        try { ok = await bcrypt.compare(current, rows[0].password); } catch (e) { ok = false; }
+        if (!ok) return res.status(400).json({ success: false, message: 'The current password is not correct.' });
+        try {
+            const hash = await bcrypt.hash(next, 10);
+            db.query('UPDATE users SET password = ? WHERE id = ?', [hash, rows[0].id], (err2) => {
+                if (err2) { console.error('Admin password error:', err2); return res.status(500).json({ success: false, message: 'Database error' }); }
+                res.json({ success: true, message: 'Password changed.' });
+            });
+        } catch (e) {
+            res.status(500).json({ success: false, message: 'Could not change the password.' });
+        }
     });
 });
 

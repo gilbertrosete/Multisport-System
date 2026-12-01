@@ -2571,6 +2571,7 @@ body { background: var(--surface); }
 .adm-main[data-view="users"] #users,
 .adm-main[data-view="reports"] #reports,
 .adm-main[data-view="schedule"] #schedule,
+.adm-main[data-view="admins"] #admins,
 .adm-main[data-view="calendar"] #calendar,
 .adm-main[data-view="facilityControlSection"] #facilityControlSection { display: block; margin-top: 6px; }
 

@@ -189,7 +189,7 @@ window.changeFacilityStatus = async function(facilityKey, newStatus) {
         const data = await res.json().catch(() => ({}));
         if (res.status === 401) {
             alert("Your admin session has expired. Please log in again.");
-            window.location.href = "login.html";
+            window.location.href = "admin-login";
             return;
         }
         if (!res.ok || !data.success) throw new Error(data.message || "failed");
@@ -1365,6 +1365,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 } else {
                     alert(data.message || "Invalid email or password.");
+                    if (data.useAdminLogin) window.location.href = "admin-login";
                 }
             } catch (err) {
                 console.error("Login Error:", err);
