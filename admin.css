@@ -3023,3 +3023,32 @@ body { background: var(--surface); }
 /* === REQUIRED FIELD MARK === */
 .req { color: #c2410c; font-weight: 700; margin-left: 2px; }
 /* === END REQUIRED FIELD MARK === */
+
+/* === NEW REQUEST POP-UP === */
+.adm-newpop {
+    position: fixed;
+    z-index: 10001;
+    top: 50%;
+    left: 50%;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: min(520px, calc(100vw - 32px));
+    padding: 34px 32px 28px;
+    background: var(--turf-deep);
+    border-top: 8px solid var(--gold);
+    border-radius: var(--radius);
+    /* the big shadow dims the page behind the card so it cannot be missed */
+    box-shadow: 0 0 0 100vmax rgba(6, 20, 14, 0.55), 0 30px 60px rgba(0, 0, 0, 0.5);
+    color: var(--white);
+    text-align: center;
+    transform: translate(-50%, -50%);
+}
+.adm-newpop.on { display: flex; animation: admNewPopIn .25s ease-out; }
+.adm-newpop strong { font-size: 28px; line-height: 1.2; }
+.adm-newpop span { font-size: 17px; line-height: 1.5; opacity: .92; }
+.adm-newpop-actions { display: flex; gap: 12px; margin-top: 14px; }
+.adm-newpop-actions .abtn { min-width: 120px; padding: 12px 22px; font-size: 16px; }
+@keyframes admNewPopIn { from { opacity: 0; transform: translate(-50%, -46%) scale(.96); } to { opacity: 1; transform: translate(-50%, -50%); } }
+/* === END NEW REQUEST POP-UP === */

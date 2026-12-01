@@ -94,6 +94,12 @@ const MESSAGES = {
         lines: ['This is a friendly reminder that you have a court reservation tomorrow. Please show your reference code when you arrive.',
                 'If you cannot make it, please contact the management as early as possible so the schedule can be given to someone else.']
     }),
+    reminder_1h: (b, x) => ({
+        subject: 'Starting soon: your court reservation today ' + b.reference_no,
+        headline: 'See you soon',
+        lines: ['Your court reservation starts at ' + b.time_slot + ' today' + (x && x.mins ? ', in about ' + x.mins + ' minutes' : '') + '.',
+                'Please arrive a few minutes early and show your reference code.']
+    }),
     refunded: (b) => ({
         subject: 'Your refund has been sent ' + b.reference_no,
         headline: 'Refund sent',
@@ -225,4 +231,58 @@ function sendResetCode(to, name, code) {
     return true;
 }
 
-module.exports = { notify, sendResetCode, enabled: () => !!transporter };
+/* a short email to the administrator when something needs a decision.
+   Goes to ADMIN_NOTIFY_EMAIL (Render Environment) or, when that is not set, to the sending Gmail itself. */
+const ADMIN_KINDS = {
+    new_booking: { subject: 'New booking request', headline: 'A new booking is waiting for review', line: 'A customer paid by QR and sent a new reservation. Please check the payment proof and approve or reject it.' },
+    cancel_request: { subject: 'Cancellation request', headline: 'A customer asked to cancel', line: 'Please review the request in the Reservations tab.' },
+    resched_request: { subject: 'Reschedule request', headline: 'A customer asked to reschedule', line: 'Please review the request in the Reservations tab.' }
+};
+
+function notifyAdmin(kind, b, extra) {
+    const k = ADMIN_KINDS[kind];
+    if (!transporter || !k || !b) return;
+    const to = String(process.env.ADMIN_NOTIFY_EMAIL || config.adminEmail || config.user || '').trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return;
+    const base = String(process.env.PUBLIC_URL || 'https://multisport-system.onrender.com').replace(/\/+$/, '');
+    const rows = [
+        ['Reference', b.reference_no],
+        ['Customer', b.fullname],
+        ['Phone', b.phone || ''],
+        ['Facility', b.facility],
+        ['Date', niceDate(b.booking_date)],
+        ['Time', b.time_slot + ' · ' + hours(b)],
+        ['Amount', peso(b.amount)]
+    ];
+    if (extra && extra.date) rows.push(['Wants to move to', niceDate(extra.date) + ', ' + extra.time]);
+    const link = base + '/admin-login';
+    const html =
+        '<div style="background:#eef2ee;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;">' +
+        '<div style="max-width:520px;margin:0 auto;background:#ffffff;border:2px solid #0a3624;">' +
+        '<div style="background:#0a3624;color:#fbbf24;padding:16px 22px;font-size:20px;font-weight:700;letter-spacing:1px;">MOLDEX REALTY ADMIN</div>' +
+        '<div style="padding:22px;">' +
+        '<h2 style="margin:0 0 12px;color:#0a3624;font-size:22px;">' + esc(k.headline) + '</h2>' +
+        '<p style="margin:0 0 12px;color:#334155;font-size:15px;line-height:1.5;">' + esc(k.line) + '</p>' +
+        '<table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;">' +
+        rows.map(r => '<tr><td style="padding:8px 0;border-bottom:1px solid #e2e8f0;color:#64748b;width:38%;">' + esc(r[0]) +
+            '</td><td style="padding:8px 0;border-bottom:1px solid #e2e8f0;color:#0a3624;font-weight:700;">' + esc(r[1]) + '</td></tr>').join('') +
+        '</table>' +
+        '<p style="margin:0;"><a href="' + esc(link) + '" style="display:inline-block;background:#0a3624;color:#fbbf24;padding:12px 20px;text-decoration:none;font-weight:700;">Open the admin dashboard</a></p>' +
+        '</div></div></div>';
+    const text = k.headline + '\n\n' + k.line + '\n\n' + rows.map(r => r[0] + ': ' + r[1]).join('\n') + '\n\nOpen the admin dashboard: ' + link;
+    try {
+        transporter.sendMail({
+            from: '"' + (config.fromName || 'Moldex Realty') + '" <' + config.user + '>',
+            to,
+            subject: k.subject + ' ' + b.reference_no + ' (' + b.facility + ', ' + niceDate(b.booking_date) + ', ' + b.time_slot + ')',
+            text, html
+        }, (err) => {
+            if (err) console.error('Email (admin ' + kind + ') to ' + to + ' failed:', err.message);
+            else console.log('Email (admin ' + kind + ') sent to ' + to);
+        });
+    } catch (err) {
+        console.error('Email build error (admin ' + kind + '):', err.message);
+    }
+}
+
+module.exports = { notify, notifyAdmin, sendResetCode, enabled: () => !!transporter };

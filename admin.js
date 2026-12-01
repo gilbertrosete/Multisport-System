@@ -306,6 +306,121 @@
         paintOverview();
     }
 
+
+    /* ---------- pop-up when a new request arrives ----------
+       The dashboard checks the server every 15 seconds. When a booking, a cancel request or a
+       reschedule request shows up that was not there before, a card pops up with a sound, the
+       tab title shows the count, and (if allowed) the computer shows a desktop notification. */
+    var seenKeys = null, newCount = 0, baseTitle = document.title, titleTimer = null;
+
+    function requestKeys() {
+        var keys = {};
+        state.bookings.forEach(function (b) {
+            var s = statusOf(b);
+            if (s === 'Pending') keys['P' + b.id] = b;
+            else if (s === 'Cancel Requested') keys['C' + b.id] = b;
+            else if (hasMove(b)) keys['R' + b.id + '|' + b.reschedule_date + '|' + b.reschedule_time] = b;
+        });
+        return keys;
+    }
+
+    function beep() {
+        try {
+            var Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            var ctx = new Ctx(), t = ctx.currentTime;
+            [880, 1175].forEach(function (f, i) {
+                var o = ctx.createOscillator(), g = ctx.createGain();
+                o.type = 'sine'; o.frequency.value = f;
+                g.gain.setValueAtTime(0.0001, t + i * 0.18);
+                g.gain.exponentialRampToValueAtTime(0.25, t + i * 0.18 + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.18 + 0.16);
+                o.connect(g); g.connect(ctx.destination);
+                o.start(t + i * 0.18); o.stop(t + i * 0.18 + 0.18);
+            });
+            setTimeout(function () { try { ctx.close(); } catch (e) { /* ignore */ } }, 800);
+        } catch (e) { /* sound is optional */ }
+    }
+
+    function flashTitle() {
+        clearInterval(titleTimer);
+        if (!newCount) { document.title = baseTitle; return; }
+        var on = false;
+        titleTimer = setInterval(function () {
+            on = !on;
+            document.title = on ? '(' + newCount + ') New request - Admin' : baseTitle;
+        }, 1000);
+    }
+    function clearNew() { newCount = 0; flashTitle(); }
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') clearNew(); });
+    window.addEventListener('focus', clearNew);
+
+    function popText(items) {
+        var first = items[0], b = first.b;
+        var what = first.kind === 'P' ? 'New booking request' : first.kind === 'C' ? 'Cancellation request' : 'Reschedule request';
+        if (items.length > 1) return { title: items.length + ' new requests', body: 'Open Reservations to review them.' };
+        return {
+            title: what,
+            body: (b.fullname || 'A customer') + ' · ' + (b.facility || '') + ' · ' + dateOf(b) + ', ' + (b.time_slot || '') + ' (' + (b.reference_no || '') + ')'
+        };
+    }
+
+    function announce(items) {
+        var t = popText(items);
+        beep();
+        newCount += items.length;
+        flashTitle();
+        var box = document.getElementById('admNewPop');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'admNewPop';
+            box.className = 'adm-newpop';
+            box.setAttribute('role', 'alert');
+            document.body.appendChild(box);
+        }
+        box.innerHTML = '<strong>' + esc(t.title) + '</strong><span>' + esc(t.body) + '</span>' +
+            '<div class="adm-newpop-actions"><button type="button" class="abtn go" data-newpop="view">View</button>' +
+            '<button type="button" class="abtn" data-newpop="close">Dismiss</button></div>';
+        box.classList.add('on');
+        try {
+            if (window.Notification && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
+                new Notification(t.title, { body: t.body });
+            }
+        } catch (e) { /* ignore */ }
+    }
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-newpop]');
+        if (btn) {
+            var box = document.getElementById('admNewPop');
+            if (box) box.classList.remove('on');
+            if (btn.getAttribute('data-newpop') === 'view' && window.admShowView) {
+                var filter = document.querySelector('[data-admin-filter="pending"]');
+                window.admShowView('reservations');
+                if (filter) filter.click();
+            }
+            clearNew();
+            return;
+        }
+        /* ask once for permission to show desktop notifications */
+        try {
+            if (window.Notification && Notification.permission === 'default' && !window._admAskedNotify) {
+                window._admAskedNotify = true;
+                Notification.requestPermission();
+            }
+        } catch (err) { /* ignore */ }
+    });
+
+    function checkNewRequests() {
+        var now = requestKeys();
+        if (seenKeys) {
+            var fresh = Object.keys(now).filter(function (k) { return !(k in seenKeys); })
+                .map(function (k) { return { kind: k.charAt(0), b: now[k] }; });
+            if (fresh.length) announce(fresh);
+        }
+        seenKeys = now;
+    }
+
     window.renderAdminDashboard = async function (filter) {
         if (typeof filter === 'string') {
             if (filter !== state.filter) state.limit = PAGE_SIZE;
@@ -321,6 +436,7 @@
 
         try {
             await load();
+            checkNewRequests();
             paint();
             loadUserCount();
         } catch (err) {
@@ -1868,9 +1984,8 @@
 
         /* keep the numbers fresh while the page stays open */
         setInterval(function () {
-            if (document.visibilityState !== 'visible') return;
             if (!$('adminDetailsModalPopup').hidden || !$('admConfirm').hidden) return;
             window.renderAdminDashboard(state.filter);
-        }, 30000);
+        }, 15000);
     });
 })();
